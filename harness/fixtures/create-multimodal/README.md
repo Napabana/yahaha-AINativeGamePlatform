@@ -13,7 +13,7 @@
 | 史努比 · 混合 | [混合提示](05-mixed/prompt.txt) | 上列三图、JSON、MP4 共五件 | 同时满足人物外观、参考片动作次序和文件中的加分公式。只交原视频；[换角参考结果](expected/replaced-runner.mp4)留给验收人 |
 | 风线 27 · 山地摩托 | [建游戏](motorcycle/prompt.txt) | [摩托](motorcycle/bike-27.png)、[山地](motorcycle/mountain.png) | 青绿色车壳、橙色斜纹、27 号；雪峰和针叶林；压弯、加速、刹车、氮气，计时过检查门 |
 | 风线 27 · 环境改版 | [修改指令](motorcycle/edit.txt) | [草原](motorcycle/prairie.png) | 同一游戏 ID；风机、草地替代雪山，原车外观和两座检查门保留，增加门数 HUD |
-| 海边邮局 · 纯文字 | [建游戏](courier/prompt.txt) | 无 | 木栈桥向右到灯塔送信获胜，向左落海失败。有既有的真实带图草稿，可对照[交付录像](../../handoff/video/yahaha-demo.mp4) |
+| 海边邮局 · 纯文字 | [建游戏](courier/prompt.txt) | 无 | 木栈桥向右到灯塔送信获胜，向左落海失败。有既有的真实带图草稿，可对照[交付录像](../../handoff/video/yahaha-current-ui.mp4) |
 
 ### 增删改查的验收顺序
 
@@ -29,4 +29,5 @@
 PNG 和两段无声 H.264 MP4 在项目内绘制、编码。两片共用轨道和时间线，原片是绿帽快递员，对照片是替换后的史努比。游戏视频参考入口为 [Subway Surfers 官方视频](https://www.youtube.com/watch?v=fGy-x3H-nxU)。附件未使用该视频的帧或音轨。史努比形象用于用户指定的本地验收。
 
 [输入清单](cases.json)可供脚本读取，附件路径相对于本目录。用项目 Node 和 sharp 运行 `node source/sprites.mjs`，再用带 Pillow 的 Python 运行 `python -B source/media.py`；可用 FFMPEG 环境变量指定本机可执行文件。最后运行 `python -B source/verify.py` 验证清单和媒体。
+
 
