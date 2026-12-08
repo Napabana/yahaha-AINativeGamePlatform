@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operations | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin-client.js"></script>
+  <script type="module" src="/admin-observability.js"></script>
+  <script type="module" src="/admin-evidence.js"></script>
+  <script type="module" src="/admin-operator-nav.js"></script>
+</head>
+<body>
+  <header class="masthead"><a class="wordmark" href="/">Yahaha<span>.</span></a><span id="workspace-label">Operations</span><div data-preferences></div></header>
+  <div class="workspace">
+    <aside class="rail"><nav id="admin-nav" aria-label="Operations"></nav><nav id="operator-nav" aria-label="Administrator management"><a href="/admin/operators" id="manage-operators">Administrator management</a></nav></aside>
+    <main id="admin-main" tabindex="-1">
+      <div class="page-header"><h1 id="page-title">Operations overview</h1></div>
+      <p id="status" role="status"></p>
+      <details id="observability" class="panel">
+        <summary>Play and generation metrics</summary>
+        <form class="filters">
+          <label class="field"><span data-label="from">From (UTC)</span><input type="date" name="from"></label>
+          <label class="field"><span data-label="to">Before (UTC)</span><input type="date" name="to"></label>
+          <label class="field"><span data-label="game">Game ID</span><input name="game" maxlength="36"></label>
+          <label class="field"><span data-label="version">Version ID</span><input name="version" maxlength="36"></label>
+          <button type="submit">Refresh metrics</button>
+        </form>
+        <p role="status"></p>
+        <div id="observation-results"></div>
+      </details>
+      <div id="content"></div>
+      <div id="admin-evidence"></div>
+    </main>
+  </div>
+  <noscript>Enable JavaScript to use Operations. 请启用 JavaScript 后使用运营工作台。</noscript>
+</body>
+</html>

@@ -3,45 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Creator account · Yahaha</title>
+  <title data-i18n="authTitle">Creator account · Yahaha</title>
+  <script src="/preferences.js"></script>
   <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/account-access.css">
   <script type="module" src="/auth-client.js"></script>
+  <script type="module" src="/account-admin.js"></script>
 </head>
 <body>
-  <header class="top"><a href="/auth" class="brand"><span aria-hidden="true">✦</span> Yahaha</a></header>
+  <header class="top">
+    <a href="/" class="brand">Yahaha<span>.</span></a>
+    <div class="preferences" data-preferences></div>
+  </header>
   <main class="layout">
     <section class="intro" aria-labelledby="welcome">
-      <p class="kicker">Creator space</p>
-      <h1 id="welcome">Your next game starts here.</h1>
-      <p>Set up your creator account. Your uploaded art stays private to your account.</p>
-      <div class="art" aria-hidden="true"><span></span><i></i><b></b></div>
+      <h1 id="welcome" data-i18n="creatorAccount">Creator account</h1>
+      <p id="intro" data-i18n="authIntro">Sign in to generate, preview and publish your games.</p>
     </section>
     <section class="panel" aria-labelledby="panel-title">
-      <h2 id="panel-title" tabindex="-1">Creator account</h2>
-      <p id="status" role="status" aria-live="polite">Checking your session…</p>
-      <noscript><p>Enable JavaScript to sign in or create an account.</p></noscript>
-      <button id="retry" type="button" hidden>Check session again</button>
+      <h2 id="panel-title" tabindex="-1" data-i18n="signIn">Sign in</h2>
+      <p id="status" role="status" aria-live="polite" data-i18n="sessionChecking">Checking your session…</p>
+      <noscript><p>Enable JavaScript to sign in or activate an account. 请启用 JavaScript 以登录或激活账户。</p></noscript>
+      <button id="retry" type="button" data-i18n="sessionRetry" hidden>Check session again</button>
       <form id="login" method="post" action="/auth" hidden>
-        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit">Sign in</button>
-        <button type="button" class="link" data-mode="register">Create an account</button>
+        <fieldset id="sign-in-modes" class="sign-in-modes" aria-describedby="mode-hint">
+          <legend id="mode-label">Sign in as</legend>
+          <div>
+            <label><input name="mode" type="radio" value="user" checked><span id="mode-user">Regular user</span></label>
+            <label><input name="mode" type="radio" value="admin"><span id="mode-admin">Administrator</span></label>
+          </div>
+          <small id="mode-hint">Administrator sign-in requires an account with existing access.</small>
+        </fieldset>
+        <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label><span data-i18n="password">Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" data-i18n="signIn">Sign in</button>
+        <button type="button" class="link" data-mode="register" data-i18n="createAnAccount">Create an account</button>
       </form>
       <form id="register" method="post" action="/auth" hidden>
-        <label>Display name<input name="displayName" autocomplete="nickname" maxlength="32" required></label>
-        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-hint" required></label>
-        <small id="password-hint">Use 12 to 128 characters.</small>
-        <button type="submit">Create account</button>
-        <button type="button" class="link" data-mode="login">Back to sign in</button>
+        <p id="registration-note">Public registration creates a regular user account.</p>
+        <label><span data-i18n="displayName">Display name</span><input name="displayName" autocomplete="nickname" maxlength="32" required></label>
+        <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label><span data-i18n="password">Password</span><input name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-hint" required></label>
+        <small id="password-hint" data-i18n="passwordHint">Use 12 to 128 characters.</small>
+        <button type="submit" data-i18n="createAccount">Create account</button>
+        <button type="button" class="link" data-mode="login" data-i18n="backToSignIn">Back to sign in</button>
       </form>
+      <form id="activation" method="post" action="/auth/activate" hidden>
+        <label><span data-i18n="email">Email</span><input id="activation-email" type="email" autocomplete="username" readonly></label>
+        <label><span data-i18n="displayName">Display name</span><input name="displayName" autocomplete="nickname" maxlength="32" required></label>
+        <label><span data-i18n="password">Password</span><input name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="activation-password-hint" required></label>
+        <small id="activation-password-hint" data-i18n="passwordHint">Use 12 to 128 characters.</small>
+        <button type="submit" id="activate">Activate account</button>
+      </form>
+      <a id="activation-back" href="/auth" data-i18n="backToSignIn" hidden>Back to sign in</a>
       <div id="account" hidden>
         <p id="identity"></p>
-        <p id="workspace" hidden>Game creation is not available in this build.</p>
-        <a id="create" href="/create">Open creator space</a>
-        <button type="button" id="logout">Sign out</button>
+        <nav class="account-links" aria-label="Account">
+          <a id="create" href="/create" data-i18n="creatorSpace">Open creator space</a>
+          <a id="admin-link" href="/admin" hidden>Admin console</a>
+        </nav>
+        <button type="button" id="logout" data-i18n="signOut">Sign out</button>
       </div>
-      <p class="note" id="oauth" hidden>Google and GitHub sign-in are unavailable in this demo.</p>
+      <section class="note oauth-options" id="oauth" aria-labelledby="oauth-title" hidden>
+        <h3 id="oauth-title">Google and GitHub</h3>
+        <p id="oauth-context"></p>
+        <div class="oauth-buttons">
+          <button id="oauth-google" type="button" aria-describedby="oauth-google-status" disabled>Sign in with Google</button>
+          <button id="oauth-github" type="button" aria-describedby="oauth-github-status" disabled>Sign in with GitHub</button>
+        </div>
+        <div aria-live="polite">
+          <p id="oauth-google-status" hidden></p>
+          <p id="oauth-github-status" hidden></p>
+          <p id="oauth-unconfigured" hidden><span lang="en">Not configured. Use email to sign in for this demo.</span><br><span lang="zh-CN">未配置，当前演示请使用邮箱登录</span></p>
+        </div>
+      </section>
     </section>
   </main>
 </body>

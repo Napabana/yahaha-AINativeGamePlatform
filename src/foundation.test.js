@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from './app.js';
 import { checkDatabase, loadMigrations, migrate, openDatabase } from './db.js';
 
@@ -15,6 +16,23 @@ function temporaryDatabase(t) {
   t.after(() => rmSync(dir, { force: true, recursive: true }));
   return join(dir, 'test.sqlite');
 }
+
+function migrationFiles(t) {
+  const path = temporaryDatabase(t);
+  const dir = join(dirname(path), 'migrations');
+  mkdirSync(dir);
+  const from = pathToFileURL(dir + sep);
+  const write = (lineEnding) => {
+    for (const { name, sql } of migrations) {
+      writeFileSync(new URL(name, from), sql.replace(/\r?\n/g, lineEnding));
+    }
+    return loadMigrations(from);
+  };
+  return { path, from, write };
+}
+
+const digest = (sql) => createHash('sha256').update(sql).digest('hex');
+const history = (db) => db.prepare('SELECT * FROM schema_migrations ORDER BY version').all();
 
 test('migrations persist, reapply cleanly and enforce foreign keys', (t) => {
   const path = temporaryDatabase(t);
@@ -42,6 +60,63 @@ test('migrations persist, reapply cleanly and enforce foreign keys', (t) => {
   }
 });
 
+for (const [direction, original, replacement] of [['CRLF to LF', '\r\n', '\n'], ['LF to CRLF', '\n', '\r\n']]) {
+  test(`legacy migration history survives reopening from ${direction} and rejects edited SQL`, (t) => {
+    const { path, from, write } = migrationFiles(t);
+    const source = write(original);
+    const first = openDatabase(path);
+    let recorded;
+    try {
+      // Reproduce the old runner's exact-byte digests independently of the current loader.
+      first.exec(`CREATE TABLE schema_migrations (
+        version INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, sha256 TEXT NOT NULL, applied_at TEXT NOT NULL
+      ) STRICT`);
+      const insert = first.prepare('INSERT INTO schema_migrations VALUES (?, ?, ?, ?)');
+      for (const { version, name, sql } of source) {
+        first.exec(sql);
+        insert.run(version, name, digest(sql), '2026-12-07T00:00:00.000Z');
+      }
+      first.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?)').run('existing', 'seed@example.test', 'Seed', 'disabled', '2026-12-07');
+      recorded = history(first);
+    } finally {
+      first.close();
+    }
+
+    const alternate = write(replacement);
+    assert.notEqual(digest(alternate[0].sql), recorded[0].sha256);
+    const reopened = openDatabase(path);
+    try {
+      assert.equal(migrate(reopened, alternate), 0);
+      checkDatabase(reopened, alternate);
+      assert.deepEqual(history(reopened), recorded);
+      assert.equal(reopened.prepare('SELECT email FROM users WHERE id = ?').get('existing').email, 'seed@example.test');
+
+      const edited = alternate.at(-1);
+      writeFileSync(new URL(edited.name, from), `${edited.sql}${replacement}CREATE TABLE unexpected_edit (id INTEGER);${replacement}`);
+      const changed = loadMigrations(from);
+      assert.throws(() => migrate(reopened, changed), /Migration history mismatch/);
+      assert.throws(() => checkDatabase(reopened, changed), /Migration history mismatch/);
+      assert.deepEqual(history(reopened), recorded);
+      assert.equal(reopened.prepare("SELECT name FROM sqlite_schema WHERE name = 'unexpected_edit'").get(), undefined);
+    } finally {
+      reopened.close();
+    }
+  });
+}
+
+test('new migrations record LF digests even when applied from CRLF files', (t) => {
+  const { path, write } = migrationFiles(t);
+  const crlf = write('\r\n');
+  const db = openDatabase(path);
+  try {
+    assert.equal(migrate(db, crlf), crlf.length);
+    assert.deepEqual(history(db).map(({ sha256 }) => sha256), crlf.map(({ sql }) => digest(sql.replace(/\r\n/g, '\n'))));
+    assert.equal(migrate(db, write('\n')), 0);
+  } finally {
+    db.close();
+  }
+});
+
 test('failed migration rolls back schema and history changes', (t) => {
   const db = openDatabase(temporaryDatabase(t));
   try {
@@ -55,7 +130,7 @@ test('failed migration rolls back schema and history changes', (t) => {
   }
 });
 
-test('health routes distinguish pending migrations, storage failure and liveness', async (t) => {
+test('health routes distinguish pending migrations, storage, model configuration and liveness', async (t) => {
   const db = openDatabase(temporaryDatabase(t));
   migrate(db, migrations);
   let expected = [...migrations, { version: migrations.length + 1 }];
@@ -68,7 +143,6 @@ test('health routes distinguish pending migrations, storage failure and liveness
       probes += 1;
       if (storageDown) throw new Error('test detail must stay private');
     } },
-    model: { digest: '' },
     closeDependencies: () => db.close(),
   });
   try {

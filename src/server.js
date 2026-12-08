@@ -9,11 +9,7 @@ let storage;
 let app;
 
 function closeDependencies() {
-  try {
-    storage?.close();
-  } finally {
-    db?.close();
-  }
+  try { storage?.close(); } finally { db?.close(); }
 }
 
 try {
@@ -30,17 +26,14 @@ try {
   await storage.check();
 
   stage = 'http';
-  app = createApp({ db, storage, appOrigin: config.appOrigin, runtimeOrigin: config.runtimeOrigin,
-    checkDatabase: verifyDatabase, model: config.model, closeDependencies });
+  app = createApp({ ...config, db, storage, checkDatabase: verifyDatabase, closeDependencies });
   await app.listen({ host: '0.0.0.0', port: 8080 });
   console.log(JSON.stringify({ service: 'app', event: 'listening', port: 8080 }));
   let closing = false;
   async function shutdown() {
     if (closing) return;
     closing = true;
-    try {
-      await app.close();
-    } catch {
+    try { await app.close(); } catch {
       console.error(JSON.stringify({ service: 'app', event: 'shutdown_failed' }));
       process.exitCode = 1;
     }

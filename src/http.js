@@ -40,6 +40,10 @@ export function originGuard(appOrigin) {
 
 export function handleError(error, request, reply) {
   if (error instanceof ApiError) return sendError(request, reply, error.status, error.code, error.message);
+  if (error.code === 'ERR_SQLITE_ERROR' && error.errcode === 1811) {
+    if (error.message === 'MODERATION_RESTRICTED') return sendError(request,reply,409,'MODERATION_RESTRICTED','This game or version is restricted.');
+    if (error.message === 'USER_QUOTA') return sendError(request,reply,429,'USER_QUOTA','The account has reached its configured limit.');
+  }
   if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
     return sendError(request, reply, 413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the size limit.');
   }

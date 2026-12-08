@@ -1,3 +1,5 @@
+import { loadCompanyModel } from './model.js';
+
 function required(env, name) {
   const value = env[name];
   if (!value?.trim()) throw new Error(`Missing ${name}`);
@@ -25,8 +27,6 @@ export function loadConfig(env = process.env) {
   if (appURL.hostname.replace(/\.$/, '') === runtimeURL.hostname.replace(/\.$/, '')) {
     throw new Error('App and runtime require distinct hostnames');
   }
-  const modelDigest = (env.MODEL_DIGEST ?? '').replace(/^sha256:/, '');
-  if (env.MODEL_DIGEST && !/^[a-f0-9]{64}$/.test(modelDigest)) throw new Error('Invalid MODEL_DIGEST');
   const manifestKey = required(env, 'MANIFEST_HMAC_KEY');
   if (!/^[a-f0-9]{64}$/.test(manifestKey)) throw new Error('Invalid MANIFEST_HMAC_KEY');
   return {
@@ -40,11 +40,7 @@ export function loadConfig(env = process.env) {
       accessKeyId: required(env, 'S3_ACCESS_KEY_ID'),
       secretAccessKey: required(env, 'S3_SECRET_ACCESS_KEY'),
     },
-    model: {
-      endpoint: httpOrigin(env, 'OLLAMA_URL'),
-      tag: required(env, 'MODEL_TAG'),
-      digest: modelDigest,
-    },
+    model: loadCompanyModel(env),
     manifestKeyId: required(env, 'MANIFEST_KEY_ID'),
     manifestKey,
   };

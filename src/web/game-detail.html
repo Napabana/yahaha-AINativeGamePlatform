@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/arcade.css">
+  <link rel="stylesheet" href="/discovery.css">
+  <script type="module" src="/game-detail-client.js"></script>
+  <script type="module" src="/player-facts.js"></script>
+  <script type="module" src="/remix-link.js"></script>
+</head>
+<body>
+  <header class="top arcade-top">
+    <a class="brand" href="/">Yahaha<span>.</span></a>
+    <nav aria-label="Main" data-i18n-label="mainNav">
+      <a href="/" data-i18n="library">Game library</a>
+      <a href="/favorites" data-i18n="myFavorites">My favorites</a>
+      <a href="/auth" data-i18n="account">Account</a>
+    </nav>
+    <div class="preferences" data-preferences></div>
+  </header>
+  <main class="arcade" data-game="{{id}}">
+    <article id="detail" class="game-card feature-card game-detail">
+      <div class="game-cover">
+        <img id="cover" src="{{cover}}" alt="Cover for {{title}}" width="320" height="192">
+        <span id="cover-fallback" data-i18n="coverMissing" hidden>Cover unavailable</span>
+      </div>
+      <div class="game-info">
+        <h1 id="game-title">{{title}}</h1>
+        <p class="game-meta"><span id="author">By {{author}}</span><time id="released" datetime="{{date}}">{{date}}</time></p>
+        <p id="description">{{description}}</p>
+        <ul id="detail-tags" class="game-tags" aria-label="Tags" data-i18n-label="tags">{{tags}}</ul>
+        <p class="game-meta" id="counts">{{likes}} likes · {{plays}} plays</p>
+        <div class="discovery-actions">
+          <a class="arcade-action" id="play" href="{{play}}" data-i18n="playGame">Play game</a>
+          <a id="remix-game" hidden></a>
+          <button type="button" id="like" aria-pressed="false" data-i18n="likeGame" hidden>Like</button>
+          <button type="button" id="favorite" aria-pressed="false" data-i18n="favoriteGame" hidden>Favorite</button>
+        </div>
+        <a id="sign-in" href="/auth" data-i18n="signInToReact" hidden>Sign in to like or save games</a>
+        <section id="player-facts" class="player-facts"></section>
+      </div>
+    </article>
+    <p id="status" role="status"></p>
+    <button type="button" id="refresh-detail" data-i18n="refreshGame" hidden>Reload game details</button>
+  </main>
+</body>
+</html>

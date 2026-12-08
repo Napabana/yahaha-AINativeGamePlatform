@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="libraryTitle">Game library | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/arcade.css">
+  <link rel="stylesheet" href="/discovery.css">
+  <script type="module" src="/home-client.js"></script>
+</head>
+<body>
+  <header class="top arcade-top">
+    <a class="brand" href="/">Yahaha<span>.</span></a>
+    <nav aria-label="Main" data-i18n-label="mainNav">
+      <a href="/create" data-i18n="createGame">Create a game</a>
+      <a href="/favorites" data-i18n="myFavorites">My favorites</a>
+      <a href="/auth" data-i18n="account">Account</a>
+    </nav>
+    <div class="preferences" data-preferences></div>
+  </header>
+  <main class="arcade">
+    <header class="library-intro">
+      <h1 id="library-heading" data-i18n="library">Game library</h1>
+      <p id="library-intro" data-i18n="libraryIntro">Discover games made on Yahaha. Pick one and play as a guest.</p>
+    </header>
+    <form class="discovery-filters" id="filters" role="search">
+      <label><span data-i18n="searchGames">Search title or description</span><input name="q" type="search" maxlength="120"></label>
+      <label><span data-i18n="tagFilter">Tag</span><input name="tag" maxlength="40"></label>
+      <label><span data-i18n="sortGames">Sort by</span><select name="sort">
+        <option value="new" data-i18n="sortNew">Newest</option>
+        <option value="popular" data-i18n="sortPopular">Popular</option>
+        <option value="most-played" data-i18n="sortPlayed">Most played</option>
+      </select></label>
+      <button type="submit" data-i18n="applyFilters">Apply filters</button>
+      <button class="link" id="clear-filters" type="button" data-i18n="clearFilters">Clear filters</button>
+    </form>
+    <section aria-labelledby="featured-heading" id="featured" hidden>
+      <h2 class="section-label" id="featured-heading" data-i18n="latest">Latest release</h2>
+      <div id="featured-card"></div>
+    </section>
+    <section aria-labelledby="collection-heading" id="collection" hidden>
+      <h2 class="section-label" id="collection-heading" data-i18n="moreGames">More games</h2>
+      <ul id="games" class="game-shelf"></ul>
+    </section>
+    <div class="library-feedback">
+      <p id="status" role="status" data-i18n="loadingGames">Loading games…</p>
+      <button id="more" type="button" data-i18n="loadMore" hidden>Load more games</button>
+      <a href="/create" id="first-game" class="arcade-action" data-i18n="createGame" hidden>Create a game</a>
+      <a href="/auth" id="favorites-sign-in" class="arcade-action" data-i18n="signIn" hidden>Sign in</a>
+    </div>
+  </main>
+</body>
+</html>

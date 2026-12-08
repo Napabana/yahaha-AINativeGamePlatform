@@ -1,0 +1,8 @@
+.works #work-content { display: grid; gap: 1rem; }
+.works .panel { padding: clamp(1rem, 3vw, 1.6rem); }
+.works .actions { align-items: center; gap: .6rem 1rem; }
+.works textarea { font: inherit; background: var(--input); color: inherit; border: 1px solid var(--control-line); border-radius: .55rem; padding: .75rem; width: 100%; resize: vertical; }
+.works article { min-width: 0; overflow-wrap: anywhere; }
+.works li { overflow-wrap: anywhere; }
+.works dialog { color: var(--text); background: var(--panel); border: 1px solid var(--control-line); border-radius: .8rem; width: min(28rem, 100% - 2rem); }
+.works dialog::backdrop { background: rgb(0 0 0 / .55); }

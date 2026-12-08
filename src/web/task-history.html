@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task history | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/create.css">
+  <script type="module" src="/task-history.js"></script>
+</head>
+<body>
+  <header class="top"><a class="brand" href="/">Yahaha<span>.</span></a><a href="/create" data-i18n="createGame">Create a game</a><div class="preferences" data-preferences></div></header>
+  <main class="studio">
+    <h1>Task history</h1>
+    <section id="history-detail" class="workbench task-detail" hidden>
+      <section id="history-inputs" class="original-inputs"></section>
+      <section class="stage">
+        <p id="history-task-id" class="task-timing"></p>
+        <div id="history-task-state"></div>
+        <div class="actions">
+          <a id="history-open-task">Open task</a>
+          <a id="history-open-work" hidden>Manage versions in My Works</a>
+        </div>
+        <details id="history-technical">
+          <summary>Technical timeline</summary>
+          <ol id="history-events" class="steps"></ol>
+        </details>
+      </section>
+    </section>
+    <label for="history-status">Status</label>
+    <select id="history-status"><option value="">All</option><option value="pending">Pending</option><option value="running">Running</option><option value="succeeded">Succeeded</option><option value="failed">Failed</option></select>
+    <button type="button" id="history-refresh">Refresh</button>
+    <p id="history-notice" role="status"></p>
+    <ol id="history-list" class="steps"></ol>
+    <button id="history-more" type="button" hidden>Load more</button>
+  </main>
+</body>
+</html>

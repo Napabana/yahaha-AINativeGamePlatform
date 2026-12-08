@@ -1,0 +1,55 @@
+.arcade-top, .arcade-top nav, .play-heading, .play-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+}
+.arcade-top, .play-heading { justify-content: space-between; }
+.arcade-top nav a, .exit-game { text-underline-offset: .2em; }
+.arcade { width: min(72rem, 100% - 2rem); margin: clamp(1.5rem, 5vw, 3.5rem) auto 4rem; }
+.library-intro p { margin: .75rem 0 1.75rem; }
+.section-label { font-size: 1rem; margin: 0 0 .7rem; color: var(--muted); }
+#collection { margin-top: 2rem; }
+.game-card { min-width: 0; background: var(--panel); border-bottom: 2px solid var(--line); }
+.feature-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); border-bottom-color: var(--focus); }
+.game-cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  background: var(--input);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.game-cover img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.game-info { padding: 1rem; overflow-wrap: anywhere; }
+.feature-card .game-info { padding: clamp(1rem, 3.5vw, 2.25rem); align-self: center; }
+.game-info h3 { font-size: 1.4rem; line-height: 1.1; margin: 0; }
+.feature-card h3 { font-size: clamp(1.65rem, 4vw, 3rem); letter-spacing: -.04em; }
+.game-meta { margin: .65rem 0; font-size: .85rem; }
+.game-meta time { display: block; }
+.game-info > p { margin-block: .65rem 1rem; }
+.game-tags { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.game-tags li { border: 1px solid var(--control-line); border-radius: 1rem; padding: .15rem .55rem; font-size: .8rem; }
+.game-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.game-shelf > li { display: grid; }
+.arcade-action { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .55rem .8rem; border: 1px solid var(--action-line); border-radius: .55rem; background: var(--action); color: var(--action-text); font-weight: 750; text-decoration: none; }
+.arcade-action:hover { text-decoration: underline; }
+.library-feedback { margin-top: 1.25rem; }
+.play-heading { margin-bottom: 1rem; }
+.play-heading h1 { font-size: clamp(2rem, 5vw, 3.75rem); max-width: 100%; overflow-wrap: anywhere; }
+.cabinet { background: var(--panel); border: 1px solid var(--control-line); border-top: 4px solid var(--focus); }
+.cabinet-status { padding: .6rem 1rem; }
+.cabinet-status p { margin: .25rem 0; }
+.cabinet-status button { margin-top: .5rem; }
+#play-screen iframe { display: block; width: 100%; height: clamp(23rem, 70svh, 44rem); border: 0; }
+.play-guide { margin-top: 1.25rem; }
+.play-guide h2 { font-size: 1.25rem; }
+.play-guide p { margin: .4rem 0; max-width: 65ch; }
+@media (max-width: 53rem) {
+  .game-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 35rem) {
+  .feature-card, .game-shelf { grid-template-columns: minmax(0, 1fr); }
+  .arcade-top { padding-block: 1rem; }
+}

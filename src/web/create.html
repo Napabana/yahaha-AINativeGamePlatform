@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="createTitle">Create | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/create.css">
+  <script type="module" src="/create-client.js"></script>
+  <script type="module" src="/works-navigation.js"></script>
+</head>
+<body>
+  <header class="top create-top">
+    <a class="brand" href="/">Yahaha<span>.</span></a>
+    <div class="creator-nav"><span id="creator"></span> <a href="/create" data-i18n="createGame">Create a game</a> <a id="my-works" href="/works">My Works</a> <a id="open-history" href="/create/history">Task history</a> <a href="/auth" data-i18n="account">Account</a></div>
+    <div class="preferences" data-preferences></div>
+  </header>
+  <main id="studio" class="studio">
+    <h1 id="page-title" data-i18n="createGame">Create a game</h1>
+    <div id="workbench" class="workbench">
+      <section id="original-inputs" class="original-inputs" hidden></section>
+      <section id="editor" aria-labelledby="brief-title" hidden>
+        <h2 id="brief-title" data-i18n="brief">Game brief</h2>
+        <form id="brief" autocomplete="off">
+          <label for="prompt" data-i18n="promptLabel">What should players do?</label>
+          <textarea id="prompt" rows="6" required minlength="5" maxlength="2000" aria-describedby="prompt-help" data-i18n-placeholder="promptLabel"></textarea>
+          <small id="prompt-help" data-i18n="promptHelp">Describe a setting, what players control, and how they win.</small>
+          <fieldset>
+            <legend data-i18n="images">Images</legend>
+            <small data-i18n="imageHelp">Up to 3 PNG or JPEG files, 5 MiB each. Describe where each image belongs in the game.</small>
+            <div class="file-picker">
+              <input id="files" type="file" accept="image/png,image/jpeg" multiple>
+              <label for="files" class="file-label" data-i18n="addImages">Add images</label>
+            </div>
+            <ul id="assets" class="assets"></ul>
+          </fieldset>
+          <button id="generate" type="submit" data-i18n="generate" disabled>Generate game</button>
+          <p id="form-status" class="notice" role="status"></p>
+        </form>
+      </section>
+      <section id="stage" class="stage" aria-labelledby="stage-title" hidden>
+        <div class="stage-head">
+          <h2 id="stage-title" data-i18n="buildPreview">Build and preview</h2>
+          <button class="link" id="refresh" type="button" data-i18n="refresh" hidden>Refresh status</button>
+        </div>
+        <div id="task-status"></div>
+        <p id="detail-error" class="notice" role="status"></p>
+        <details id="technical">
+          <summary id="technical-label">Technical steps</summary>
+          <ol id="steps" class="steps" aria-label="Generation steps" data-i18n-label="generationSteps"></ol>
+        </details>
+        <div id="version" hidden>
+          <h3 id="game-title" tabindex="-1"></h3>
+          <div class="actions">
+            <button id="preview" type="button" data-i18n="openPreview">Open preview</button>
+            <button id="exit" class="link" type="button" data-i18n="closePreview" hidden>Close preview</button>
+          </div>
+          <div id="screen"></div>
+          <p id="preview-status" class="notice" role="status"></p>
+          <div class="publish">
+            <p id="publish-help" data-i18n="publishHelp">Publishing makes this version available to players.</p>
+            <p><a id="manage-versions" href="/works">Manage versions in My Works</a></p>
+            <button id="publish" type="button" aria-describedby="publish-help" data-i18n="publishGame" disabled>Publish game</button>
+            <p id="publish-status" class="notice" role="status"></p>
+            <a id="published-game" data-i18n="playPublished" hidden>Play published game</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

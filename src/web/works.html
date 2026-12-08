@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Works | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/create.css">
+  <link rel="stylesheet" href="/works.css">
+  <script type="module" src="/works-client.js"></script>
+</head>
+<body>
+  <header class="top create-top">
+    <a class="brand" href="/">Yahaha<span>.</span></a>
+    <nav class="creator-nav">
+      <a id="works-back" href="/works">My Works</a>
+      <a href="/create" data-i18n="createGame">Create a game</a>
+      <a id="history-link" href="/create/history">Task history</a>
+    </nav>
+    <div class="preferences" data-preferences></div>
+  </header>
+  <main class="studio works">
+    <h1 id="work-title" tabindex="-1">My Works</h1>
+    <p id="status" role="status"></p>
+    <div id="work-content"></div>
+    <div id="screen"></div>
+  </main>
+</body>
+</html>

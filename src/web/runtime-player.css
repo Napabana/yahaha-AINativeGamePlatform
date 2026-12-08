@@ -1,0 +1,49 @@
+/* Shared layout for public Play and private previews. */
+.runtime-player {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  container-type: inline-size;
+}
+.runtime-toolbar {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  align-items: center;
+  padding-inline: max(.5rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
+  font-size: .875rem;
+}
+.runtime-toolbar button { min-height: 44px; margin: .25rem 0; }
+:is(#screen, #play-screen) .runtime-player iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  height: min(calc(56.25cqi + 5rem), max(15rem, 87svh));
+}
+.play-layout, .studio:has(#screen .runtime-player) {
+  width: min(100rem, calc(100% - clamp(.75rem, 3vw, 2rem)));
+}
+.workbench:has(.runtime-player) { grid-template-columns: minmax(0, 1fr); }
+.workbench:has(.runtime-player) .stage { grid-row: 1; }
+.runtime-player:fullscreen,
+.runtime-player[data-expanded] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.runtime-player[data-expanded] { position: fixed; inset: 0; height: 100dvh; z-index: 1000; }
+.runtime-overlay-open { overflow: hidden; }
+:is(#screen, #play-screen) .runtime-player:is(:fullscreen, [data-expanded]) iframe { height: 100%; min-height: 0; }
+.player-facts { margin-block: 1rem; }
+.player-facts dl { display: grid; gap: .6rem 1.25rem; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); }
+.player-facts dt { font-weight: 700; }
+.player-facts dd { margin: 0; }
+.player-facts ul { margin: 0; padding-inline-start: 1rem; }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .play-layout, .studio:has(#screen .runtime-player) { margin-block: .5rem 2rem; }
+  .runtime-toolbar { font-size: .8rem; }
+}

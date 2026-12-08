@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrator management | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/admin-operators.css">
+  <script type="module" src="/admin-operators.js"></script>
+</head>
+<body>
+  <header class="masthead"><a class="wordmark" href="/">Yahaha<span>.</span></a><span id="workspace-label">Operations</span><div data-preferences></div></header>
+  <div class="workspace">
+    <aside class="rail">
+      <nav id="management-nav" aria-label="Operations">
+        <a id="overview-link" href="/admin">Operations overview</a>
+        <a id="management-link" href="/admin/operators" aria-current="page">Administrator management</a>
+        <a id="audit-link" href="/admin?view=audit">Audit history</a>
+      </nav>
+    </aside>
+    <main>
+      <div class="page-header"><h1 id="page-title">Administrator management</h1></div>
+      <p id="status" role="status"></p>
+      <div id="operator-content" hidden>
+        <section aria-labelledby="active-title">
+          <h2 id="active-title">Active administrators</h2>
+          <div class="sheet" tabindex="0" role="region" aria-labelledby="active-title">
+            <table>
+              <thead><tr><th id="name-heading" scope="col">Name</th><th id="email-heading" scope="col">Email</th><th id="access-heading" scope="col">Access</th></tr></thead>
+              <tbody id="operators"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="last-note" hidden>At least one administrator must remain active.</p>
+        </section>
+        <div class="enrollment">
+          <section class="panel" aria-labelledby="grant-title">
+            <h2 id="grant-title">Add an existing account</h2>
+            <p id="grant-help">Enter the exact email of an account you’ve verified.</p>
+            <form id="grant" method="post">
+              <label class="field"><span data-i18n="email">Email</span><input type="email" name="email" maxlength="254" aria-describedby="grant-help" required></label>
+              <button type="submit" id="grant-action">Grant administrator access</button>
+            </form>
+          </section>
+          <section class="panel" aria-labelledby="invite-title">
+            <h2 id="invite-title">Invite a new administrator</h2>
+            <p id="invite-help">Send a one-time link. The recipient sets their own password.</p>
+            <form id="invite" method="post">
+              <label class="field"><span data-i18n="email">Email</span><input type="email" name="email" maxlength="254" aria-describedby="invite-help" required></label>
+              <button type="submit" id="invite-action">Create activation link</button>
+            </form>
+          </section>
+        </div>
+        <section class="panel" id="invite-result" aria-labelledby="link-title" hidden>
+          <h2 id="link-title">Activation link</h2>
+          <p id="link-help"></p>
+          <label class="field"><span id="link-label">Private link</span><input type="text" id="activation-link" readonly autocomplete="off" spellcheck="false"></label>
+          <button type="button" id="copy-link">Copy link</button>
+          <button type="button" id="hide-link">Hide link</button>
+        </section>
+      </div>
+      <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-target">
+        <form method="dialog">
+          <h2 id="confirm-title">Confirm administrator access change</h2>
+          <p id="confirm-target"></p>
+          <div class="actions">
+            <button id="cancel" value="cancel" autofocus>Cancel</button>
+            <button id="confirm" value="confirm">Confirm</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </div>
+  <noscript>Enable JavaScript to manage administrators. 请启用 JavaScript 后管理管理员账号。</noscript>
+</body>
+</html>

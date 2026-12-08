@@ -9,6 +9,10 @@ services:
     depends_on:
       storage-init:
         condition: service_completed_successfully
+      browser-qa:
+        condition: service_healthy
+      create-media:
+        condition: service_healthy
     env_file:
       - ./.local/g1-secrets/s3-app.env
       - ./.local/g1-secrets/manifest.env
@@ -21,17 +25,21 @@ services:
       S3_BUCKET: yahaha-private
       S3_REGION: us-east-1
       MANIFEST_KEY_ID: local-v1
-      OLLAMA_URL: http://model:11434
-      MODEL_TAG: ${MODEL_TAG:-qwen2.5:3b}
-      MODEL_DIGEST: ${MODEL_DIGEST:-}
+      COMPANY_MODEL_BASE_URL: ${COMPANY_MODEL_BASE_URL:?Set COMPANY_MODEL_BASE_URL with the approved launcher}
+      COMPANY_MODEL_NAME: ${COMPANY_MODEL_NAME:?Set COMPANY_MODEL_NAME with the approved launcher}
+      ADMIN_MODEL_RATES: ${ADMIN_MODEL_RATES:-}
+      YAHAHA_RECOVERY_HOOKS: ${YAHAHA_RECOVERY_HOOKS:-0}
+    secrets:
+      - company_model_key
     ports:
       - '127.0.0.1:8080:8080'
     networks: [app-edge, backend]
     volumes:
       - sqlite:/data
+      - browser-queue:/run/yahaha-qa:ro
+      - media-queue:/run/yahaha-media:ro
     read_only: true
-    tmpfs:
-      - /tmp:mode=1777
+    tmpfs: [/tmp:mode=1777]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     mem_limit: 512m
@@ -43,10 +51,60 @@ services:
       retries: 5
       start_period: 15s
 
+  create-media:
+    build:
+      context: .
+      target: create-media
+    init: true
+    network_mode: none
+    volumes:
+      - media-queue:/run/yahaha-media
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 32
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'require("node:net").connect("/run/yahaha-media/media.sock").once("connect", function () { this.destroy() }).once("error", () => process.exit(1))']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  browser-qa:
+    build:
+      context: .
+      target: browser-qa
+    init: true
+    network_mode: none
+    volumes:
+      - browser-queue:/run/yahaha-qa
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    cap_add: [SYS_CHROOT]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./infra/browser/playwright-1.55.0-seccomp.json
+    mem_limit: 768m
+    cpus: 2.0
+    pids_limit: 256
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'if (!require("node:fs").statSync("/run/yahaha-qa/browser.sock").isSocket()) process.exit(1)']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 40s
+
   runtime:
     build:
       context: .
       target: runtime
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
     init: true
     ports:
       - '127.0.0.1:8081:8081'
@@ -59,7 +117,7 @@ services:
     healthcheck:
       test: ['CMD', 'node', 'src/probe.js', '8081', '/health/live']
       interval: 5s
-      timeout: 4s
+      timeout: 3s
       retries: 5
 
   objects:
@@ -67,7 +125,8 @@ services:
       context: .
       target: objects
     command: ['server', '/data', '--console-address', ':9001']
-    env_file: ./.local/g1-secrets/s3-root.env
+    env_file:
+      - ./.local/g1-secrets/s3-root.env
     environment:
       MINIO_BROWSER: 'off'
     volumes:
@@ -90,10 +149,10 @@ services:
     environment:
       S3_ENDPOINT: http://objects:9000
       S3_BUCKET: yahaha-private
+      S3_REGION: us-east-1
     networks: [backend]
     read_only: true
-    tmpfs:
-      - /tmp:mode=1777
+    tmpfs: [/tmp:mode=1777]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: 'no'
@@ -111,42 +170,21 @@ services:
       S3_BUCKET: yahaha-private
       S3_REGION: us-east-1
     networks: [backend]
-    read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-
-  model:
-    image: ollama/ollama:0.6.8
-    profiles: [model, prepare]
-    volumes:
-      - model:/root/.ollama
-    networks: [backend, model-egress]
-    healthcheck:
-      test: ['CMD', 'ollama', 'list']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  model-prepare:
-    image: ollama/ollama:0.6.8
-    profiles: [prepare]
-    depends_on:
-      model:
-        condition: service_healthy
-    environment:
-      OLLAMA_HOST: http://model:11434
-    command: ['pull', '${MODEL_TAG:-qwen2.5:3b}']
-    networks: [backend]
-    restart: 'no'
 
 networks:
   backend:
     internal: true
   app-edge:
   runtime-edge:
-  model-egress:
 
 volumes:
   sqlite:
   objects:
-  model:
+  browser-queue:
+  media-queue:
+
+secrets:
+  company_model_key:
+    file: ${COMPANY_MODEL_SECRET_PATH:-./.local/g1-secrets/company-model.key}

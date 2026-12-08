@@ -3,18 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13 <23" },
+  "engines": {
+    "node": ">=22.19 <23"
+  },
   "scripts": {
     "start": "node src/server.js",
     "start:runtime": "node src/runtime.js",
     "db:migrate": "node src/migrate.js",
-    "test": "node --test src/foundation.test.js",
+    "test": "node --test src/foundation.test.js src/oauth.test.js src/create.test.js src/create-multimodal.test.js src/create-privacy.test.js src/generation-contract.test.js src/generation-worker.test.js src/catalog.test.js src/preferences.test.js src/v2.test.js src/v2-checkpoint.test.js src/v2-recovery.test.js src/v2-play.test.js src/pi-role-session.test.js src/v2-role-contract.test.js src/v2-role-wire.test.js src/sse-framer.test.js src/game-lifecycle.test.js tests/demo-seed.test.mjs tests/admin-console.test.mjs tests/play-observability.test.mjs tests/play-runtime-bridge.test.mjs tests/player-experience.test.mjs tests/task-operations.test.mjs tests/qa-comparison.test.mjs tests/token-budget.test.mjs tests/create-recovery.test.mjs tests/admin-accounts.test.mjs",
+    "test:oauth": "node --test src/oauth.test.js src/foundation.test.js",
+    "test:admin": "node --test tests/admin-console.test.mjs tests/admin-accounts.test.mjs",
+    "test:play": "node --test src/v2-play.test.js tests/play-observability.test.mjs tests/play-runtime-bridge.test.mjs tests/player-experience.test.mjs",
     "test:storage": "node --test src/storage.test.js",
-    "test:api": "node --test src/auth-storage.test.js"
+    "test:api": "node --test src/auth-storage.test.js",
+    "test:generation": "node --test src/generation.e2e.js",
+    "test:browser-qa": "node --test src/v2-browser.e2e.js",
+    "test:browser-recovery": "node tests/create-recovery.browser.mjs",
+    "test:browser-admin": "node tests/admin-accounts.browser.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.758.0",
+    "@earendil-works/pi-agent-core": "0.85.1",
+    "@earendil-works/pi-ai": "0.85.1",
     "fastify": "5.6.2",
+    "google-auth-library": "^10.3.0",
     "sharp": "0.34.5"
   }
 }

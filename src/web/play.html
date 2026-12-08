@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="playTitle">Play | Yahaha</title>
+  <script src="/preferences.js"></script>
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/arcade.css">
+  <script type="module" src="/play-client.js"></script>
+  <script type="module" src="/remix-link.js"></script>
+</head>
+<body>
+  <header class="top arcade-top">
+    <a class="brand" href="/">Yahaha<span>.</span></a>
+    <nav aria-label="Main" data-i18n-label="mainNav"><a href="/" data-i18n="library">Game library</a> <a href="/auth" data-i18n="account">Account</a></nav>
+    <div class="preferences" data-preferences></div>
+  </header>
+  <main class="arcade play-layout">
+    <header class="play-heading">
+      <h1 id="game-title" data-i18n="playHeading">Play a game</h1>
+      <p id="game-version"></p>
+      <p id="game-provenance" hidden></p>
+      <div class="play-actions">
+        <button id="restart" type="button" data-i18n="restart" hidden>Restart game</button>
+        <a id="remix-game" hidden>Remix this game</a>
+        <a class="exit-game" href="/" data-i18n="exitLibrary">Exit to library</a>
+      </div>
+    </header>
+    <div class="cabinet" id="cabinet">
+      <div class="cabinet-status">
+        <p id="status" role="status" data-i18n="loadingGame">Loading game…</p>
+        <button id="load-game" type="button" hidden>Load game</button>
+        <button id="retry" type="button" data-i18n="retryGame" hidden>Retry loading game</button>
+      </div>
+      <div id="play-screen"></div>
+    </div>
+    <section class="play-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title" data-i18n="playGuide">How to play</h2>
+      <p id="goal" hidden></p>
+      <p data-i18n="arrowGuide">Use the arrow keys or press and hold a direction button on the game screen.</p>
+    </section>
+  </main>
+</body>
+</html>
