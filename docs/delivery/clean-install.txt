@@ -1,0 +1,20 @@
+[reviewer] Initialize local storage and signing secrets
+[reviewer] Validate Compose configuration
+[reviewer] Compose startup and health checks
+[reviewer] Check app model configuration (local probe)
+[reviewer] Install and verify three published games
+{"source":"previously-published-create","gameId":"4bf2b96d-adef-4343-8d2b-9f78e2e093ce","versionId":"edee3673-9b3c-40ce-9da6-45060540f6ec","publishedAt":"2026-12-08T17:55:38.160Z","taskId":null,"created":true}
+[reviewer] Reviewer stack ready. Default Home http://localhost:8080/ · Runtime http://127.0.0.1:8081/
+[reviewer] Initialize local storage and signing secrets
+[reviewer] Validate Compose configuration
+[reviewer] Compose startup and health checks
+[reviewer] Check app model configuration (local probe)
+[reviewer] Install and verify three published games
+{"source":"previously-published-create","gameId":"4bf2b96d-adef-4343-8d2b-9f78e2e093ce","versionId":"edee3673-9b3c-40ce-9da6-45060540f6ec","publishedAt":"2026-12-08T17:55:38.160Z","taskId":null,"created":false}
+[reviewer] Reviewer stack ready. Default Home http://localhost:8080/ · Runtime http://127.0.0.1:8081/
+# tests 128
+# pass 128
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 75681.092672
