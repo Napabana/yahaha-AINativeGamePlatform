@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creator account · Yahaha</title>
+  <link rel="stylesheet" href="/auth.css">
+  <script type="module" src="/auth-client.js"></script>
+</head>
+<body>
+  <header class="top"><a href="/auth" class="brand"><span aria-hidden="true">✦</span> Yahaha</a></header>
+  <main class="layout">
+    <section class="intro" aria-labelledby="welcome">
+      <p class="kicker">Creator space</p>
+      <h1 id="welcome">Your next game starts here.</h1>
+      <p>Set up your creator account. Your uploaded art stays private to your account.</p>
+      <div class="art" aria-hidden="true"><span></span><i></i><b></b></div>
+    </section>
+    <section class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title" tabindex="-1">Creator account</h2>
+      <p id="status" role="status" aria-live="polite">Checking your session…</p>
+      <noscript><p>Enable JavaScript to sign in or create an account.</p></noscript>
+      <button id="retry" type="button" hidden>Check session again</button>
+      <form id="login" method="post" action="/auth" hidden>
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <button type="button" class="link" data-mode="register">Create an account</button>
+      </form>
+      <form id="register" method="post" action="/auth" hidden>
+        <label>Display name<input name="displayName" autocomplete="nickname" maxlength="32" required></label>
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-hint" required></label>
+        <small id="password-hint">Use 12 to 128 characters.</small>
+        <button type="submit">Create account</button>
+        <button type="button" class="link" data-mode="login">Back to sign in</button>
+      </form>
+      <div id="account" hidden>
+        <p id="identity"></p>
+        <p id="workspace" hidden>Game creation is not available in this build.</p>
+        <a id="create" href="/create">Open creator space</a>
+        <button type="button" id="logout">Sign out</button>
+      </div>
+      <p class="note" id="oauth" hidden>Google and GitHub sign-in are unavailable in this demo.</p>
+    </section>
+  </main>
+</body>
+</html>

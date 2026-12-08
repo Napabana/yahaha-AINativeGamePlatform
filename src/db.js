@@ -67,4 +67,7 @@ export function checkDatabase(db, migrations) {
   if (appliedCount(db, migrations) !== migrations.length) throw new Error('Migrations pending');
   db.prepare('SELECT id FROM users LIMIT 1').get();
   db.prepare('SELECT token_hash FROM sessions LIMIT 1').get();
+  db.prepare('SELECT id FROM artifacts LIMIT 1').get();
+  db.prepare('SELECT key FROM idempotency_keys LIMIT 1').get();
+  db.prepare('SELECT subject FROM request_limits LIMIT 1').get();
 }

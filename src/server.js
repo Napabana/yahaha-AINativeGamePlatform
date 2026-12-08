@@ -30,7 +30,8 @@ try {
   await storage.check();
 
   stage = 'http';
-  app = createApp({ checkDatabase: verifyDatabase, checkStorage: storage.check, model: config.model, closeDependencies });
+  app = createApp({ db, storage, appOrigin: config.appOrigin, runtimeOrigin: config.runtimeOrigin,
+    checkDatabase: verifyDatabase, model: config.model, closeDependencies });
   await app.listen({ host: '0.0.0.0', port: 8080 });
   console.log(JSON.stringify({ service: 'app', event: 'listening', port: 8080 }));
   let closing = false;

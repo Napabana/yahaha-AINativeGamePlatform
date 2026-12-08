@@ -7,9 +7,10 @@ COPY package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --cache /tmp/yahaha-npm \
     && rm -rf /tmp/yahaha-npm \
     && install -d -o node -g node /data/sqlite
-COPY src/app.js src/config.js src/db.js src/errors.js src/migrate.js src/probe.js src/server.js src/storage.js ./src/
-COPY src/migrations/001-accounts.sql ./src/migrations/
-COPY src/foundation.test.js src/storage.test.js ./src/
+COPY src/app.js src/auth.js src/config.js src/db.js src/errors.js src/http.js src/images.js src/migrate.js src/probe.js src/server.js src/storage.js src/uploads.js src/web.js ./src/
+COPY src/migrations/001-accounts.sql src/migrations/002-auth-storage.sql ./src/migrations/
+COPY src/web/auth.html src/web/auth.css src/web/auth-client.js ./src/web/
+COPY src/foundation.test.js src/storage.test.js src/auth-storage.test.js ./src/
 USER node
 CMD ["node", "src/server.js"]
 

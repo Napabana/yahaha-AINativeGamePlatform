@@ -21,8 +21,13 @@ test('migrations persist, reapply cleanly and enforce foreign keys', (t) => {
   const first = openDatabase(path);
   try {
     assert.equal(first.prepare('PRAGMA journal_mode').get().journal_mode, 'wal');
-    assert.equal(migrate(first, migrations), migrations.length);
+    assert.equal(migrate(first, migrations.slice(0, 1)), 1);
+    first.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?)').run('existing', 'seed@example.test', 'Seed', 'disabled', '2026-12-07');
+    first.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run('fixture', 'existing', '2027-01-01');
+    assert.equal(migrate(first, migrations), migrations.length - 1);
     checkDatabase(first, migrations);
+    assert.equal(first.prepare('SELECT user_id FROM sessions WHERE token_hash = ?').get('fixture').user_id, 'existing');
+    assert.equal(first.prepare('SELECT email FROM users WHERE id = ?').get('existing').email, 'seed@example.test');
   } finally {
     first.close();
   }
@@ -40,7 +45,7 @@ test('migrations persist, reapply cleanly and enforce foreign keys', (t) => {
 test('failed migration rolls back schema and history changes', (t) => {
   const db = openDatabase(temporaryDatabase(t));
   try {
-    const broken = { version: migrations.length + 1, name: '002-broken.sql', sha256: 'test',
+    const broken = { version: migrations.length + 1, name: '003-broken.sql', sha256: 'test',
       sql: 'CREATE TABLE temporary_state (id INTEGER); INVALID SQL;' };
     assert.throws(() => migrate(db, [...migrations, broken]));
     assert.equal(db.prepare("SELECT count(*) AS count FROM sqlite_schema WHERE name IN ('temporary_state', 'schema_migrations', 'users')").get().count, 0);
@@ -52,14 +57,17 @@ test('failed migration rolls back schema and history changes', (t) => {
 
 test('health routes distinguish pending migrations, storage failure and liveness', async (t) => {
   const db = openDatabase(temporaryDatabase(t));
+  migrate(db, migrations);
+  let expected = [...migrations, { version: migrations.length + 1 }];
   let storageDown = false;
   let probes = 0;
   const app = createApp({
-    checkDatabase: () => checkDatabase(db, migrations),
-    checkStorage: async () => {
+    db, appOrigin: 'http://localhost:8080', runtimeOrigin: 'http://127.0.0.1:8081',
+    checkDatabase: () => checkDatabase(db, expected),
+    storage: { check: async () => {
       probes += 1;
       if (storageDown) throw new Error('test detail must stay private');
-    },
+    } },
     model: { digest: '' },
     closeDependencies: () => db.close(),
   });
@@ -67,7 +75,7 @@ test('health routes distinguish pending migrations, storage failure and liveness
     const notMigrated = await app.inject('/health/ready');
     assert.equal(notMigrated.statusCode, 503);
     assert.equal(probes, 0);
-    migrate(db, migrations);
+    expected = migrations;
     const ready = await app.inject('/health/ready');
     assert.equal(ready.statusCode, 200);
     assert.deepEqual(ready.json(), { status: 'ok' });
@@ -83,7 +91,10 @@ test('health routes distinguish pending migrations, storage failure and liveness
     assert.equal(unready.headers['cache-control'], 'no-store');
     assert.doesNotMatch(unready.body, /private/);
     assert.deepEqual((await app.inject('/health/live')).json(), { status: 'ok' });
-    assert.equal((await app.inject('/api/v1/auth/me')).statusCode, 404);
+    const anonymous = await app.inject({ url: '/api/v1/auth/me', headers: { host: 'localhost:8080' } });
+    assert.equal(anonymous.statusCode, 401);
+    assert.equal(anonymous.json().error.code, 'AUTH_REQUIRED');
+    assert.equal((await app.inject('/api/v1/unknown')).statusCode, 404);
   } finally {
     await app.close();
   }

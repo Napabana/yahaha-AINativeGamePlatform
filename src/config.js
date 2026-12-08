@@ -16,7 +16,13 @@ function httpOrigin(env, name) {
 export function loadConfig(env = process.env) {
   const appOrigin = httpOrigin(env, 'APP_ORIGIN');
   const runtimeOrigin = httpOrigin(env, 'RUNTIME_ORIGIN');
-  if (new URL(appOrigin).hostname === new URL(runtimeOrigin).hostname) {
+  const appURL = new URL(appOrigin);
+  const runtimeURL = new URL(runtimeOrigin);
+  const loopback = ['localhost', '127.0.0.1', '[::1]'];
+  if ([appURL, runtimeURL].some((url) => url.protocol === 'http:' && !loopback.includes(url.hostname))) {
+    throw new Error('HTTP web origins require loopback hostnames');
+  }
+  if (appURL.hostname.replace(/\.$/, '') === runtimeURL.hostname.replace(/\.$/, '')) {
     throw new Error('App and runtime require distinct hostnames');
   }
   const modelDigest = (env.MODEL_DIGEST ?? '').replace(/^sha256:/, '');

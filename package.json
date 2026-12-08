@@ -9,10 +9,12 @@
     "start:runtime": "node src/runtime.js",
     "db:migrate": "node src/migrate.js",
     "test": "node --test src/foundation.test.js",
-    "test:storage": "node --test src/storage.test.js"
+    "test:storage": "node --test src/storage.test.js",
+    "test:api": "node --test src/auth-storage.test.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.758.0",
-    "fastify": "5.6.2"
+    "fastify": "5.6.2",
+    "sharp": "0.34.5"
   }
 }

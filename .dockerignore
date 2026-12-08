@@ -5,10 +5,14 @@
 !src/
 src/**
 !src/app.js
+!src/auth.js
+!src/auth-storage.test.js
 !src/config.js
 !src/db.js
 !src/errors.js
 !src/foundation.test.js
+!src/http.js
+!src/images.js
 !src/migrate.js
 !src/probe.js
 !src/runtime.js
@@ -16,5 +20,12 @@ src/**
 !src/storage.js
 !src/storage.test.js
 !src/storage-init.js
+!src/uploads.js
+!src/web.js
 !src/migrations/
 !src/migrations/001-accounts.sql
+!src/migrations/002-auth-storage.sql
+!src/web/
+!src/web/auth.html
+!src/web/auth.css
+!src/web/auth-client.js
