@@ -1,0 +1,54 @@
+{
+  "gameId": "4bf2b96d-adef-4343-8d2b-9f78e2e093ce",
+  "versionId": "edee3673-9b3c-40ce-9da6-45060540f6ec",
+  "version": 1,
+  "title": "海边邮局：小狗送信",
+  "description": "960×540 横向纸绘场景：暖白纸纹天空下铺靛蓝海面，棕色栈桥从画面左侧的断口伸到右岸，右岸立着红白灯塔邮局。小狗叼着信站在桥正中央，面朝右；底部常驻左右触屏按钮。开场即可走动，无需拾信或另按投递键。",
+  "tags": [
+    "纸绘",
+    "海边邮局",
+    "横向2D"
+  ],
+  "entry": "runtime-entry.js",
+  "runtime": "web-game-v2",
+  "cover": "assets/cover.png",
+  "schemaVersion": 2,
+  "files": [
+    {
+      "mimeType": "image/png",
+      "path": "assets/38b9bdaa-046e-4600-b85d-84a0c7f05ba8.png",
+      "sha256": "7e5797ae7efc6821e74afe9ccf8a5af00e0b8862a846c026950420efe934073b",
+      "size": 1604
+    },
+    {
+      "mimeType": "image/png",
+      "path": "assets/cover.png",
+      "sha256": "4eb50cc186ff8a9d8fe6b8cb1e2d5d8c3506f53f65a1dcef8044746e9d89c875",
+      "size": 65436
+    },
+    {
+      "mimeType": "application/json",
+      "path": "controls.json",
+      "sha256": "2c8379e716490b515cb8c583b54d120c6b78519db9ab891e4b3503d500484e98",
+      "size": 223
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "modules/coast.js",
+      "sha256": "272a4a8df23e686c8bfd288affd122a425adf0248741cc5441db3043f4f1d6fc",
+      "size": 13450
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "modules/main.js",
+      "sha256": "2f3d07f2dfc313a8c3b78a13133821af713592455f2a7240cc5c7c71023f235f",
+      "size": 3030
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "runtime-entry.js",
+      "sha256": "3caa5d96600315e1e8baf9bbd840301f3c04f6d2b75ae9051ab55857dfbf2571",
+      "size": 2653
+    }
+  ]
+}

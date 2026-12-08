@@ -63,3 +63,28 @@ test('V2 bridge acknowledges player start after the worker confirms reset', asyn
   workerPort.onmessage({ data: { type: 'state', request, outcome: 'playing' } });
   assert.deepEqual(f.sent, ['connected','ready','started']);
 });
+test('v2 heartbeat reports recent worker progress during an in-flight command but stops for a stalled worker', async () => {
+  const f = fixture();
+  let now = 0, sample;
+  const commands = [];
+  const workerPort = { postMessage: message => commands.push(message) };
+  runInNewContext(await loadScript('v2-frame.js'), {
+    ...f.globals, performance: { now: () => now }, setInterval: fn => { sample = fn; },
+    URL: { createObjectURL: () => 'blob:fixture' }, Blob, atob,
+    MessageChannel: class { port1 = workerPort; port2 = {}; }, Worker: class { postMessage() {} },
+  });
+  f.listeners.get('message')({ source: parent, origin, ports: [f.port] });
+  f.port.onmessage({ data: { type: 'load', controls: [], images: [], modules: [], entry: '', appearance: { language: 'en', theme: 'dark' } } });
+  workerPort.onmessage({ data: { type: 'ready', outcome: 'playing' } });
+  f.play.onclick();
+  now = 50;
+  sample();
+  assert.equal(f.sent.at(-1), 'heartbeat');
+  const count = f.sent.length;
+  now = 6000;
+  sample();
+  assert.equal(f.sent.length, count);
+  workerPort.onmessage({ data: { type: 'state', outcome: 'playing', request: commands[0].request } });
+  sample();
+  assert.equal(f.sent.length, count + 2);
+});

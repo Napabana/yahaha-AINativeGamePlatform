@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "game": "snoopy-rail",
+  "camera": "rear_chase_2.5d",
+  "lanes": [
+    "left",
+    "center",
+    "right"
+  ],
+  "controls": {
+    "ArrowLeft": "lane_left",
+    "ArrowRight": "lane_right",
+    "ArrowUp": "jump_low_barrier",
+    "ArrowDown": "slide_under_overhead_bar"
+  },
+  "train": "incoming; evade by changing lane",
+  "rewards": {
+    "bone": {
+      "score": 10
+    },
+    "paw_coin": {
+      "score": 7,
+      "streakLength": 5,
+      "streakBonus": 13,
+      "breakOn": "missed_paw_coin",
+      "restartStreakAfterBonus": true
+    },
+    "dog_food": {
+      "speedMultiplier": 1.5,
+      "seconds": 3,
+      "recollect": "refresh_duration",
+      "collisionImmunity": false
+    }
+  },
+  "terminal": {
+    "deadlineSeconds": 90,
+    "successAny": [
+      "reached_terminal_station",
+      "distance_m >= 1000"
+    ],
+    "atSameTickPriority": [
+      "collision_loss",
+      "on_time_success",
+      "timeout_loss"
+    ]
+  },
+  "example": {
+    "event": "five_consecutive_paw_coins",
+    "score": 48
+  },
+  "hud": [
+    "distance_m",
+    "seconds_remaining",
+    "score",
+    "boost_remaining"
+  ]
+}

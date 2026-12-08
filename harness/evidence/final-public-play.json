@@ -1,0 +1,41 @@
+{
+  "resources": [
+    {
+      "path": "manifest.json",
+      "status": 200
+    },
+    {
+      "path": "controls.json",
+      "status": 200
+    },
+    {
+      "path": "runtime-entry.js",
+      "status": 200
+    },
+    {
+      "path": "modules/coast.js",
+      "status": 200
+    },
+    {
+      "path": "modules/main.js",
+      "status": 200
+    },
+    {
+      "path": "assets/38b9bdaa-046e-4600-b85d-84a0c7f05ba8.png",
+      "status": 200
+    }
+  ],
+  "games": [
+    {
+      "title": "海边邮局：小狗送信",
+      "status": "published"
+    },
+    {
+      "title": "风线 27",
+      "status": "published"
+    }
+  ],
+  "serviceLog": [
+    "listening"
+  ]
+}

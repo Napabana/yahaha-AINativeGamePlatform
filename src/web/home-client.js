@@ -1,4 +1,5 @@
 import { getJSON } from './preview-client.js';
+import { reactionBar } from './reactions.js';
 import { uuid } from './scene-contract.js';
 import { bind, preferences, t, text } from './ui.js';
 
@@ -47,7 +48,10 @@ function gameCard(game, featured) {
   meta.append(author, published);
   const counts = element('p', null, 'game-meta');
   text(counts, () => t('gameCounts', { likes: game.likeCount, plays: game.playCount }));
-  info.append(heading, meta, element('p', game.description), counts);
+  counts.className = 'cover-counts';
+  cover.append(counts);
+  if (featured) cover.append(element('span', 'NEW', 'cover-badge'));
+  info.append(heading, meta, element('p', game.description));
   if (game.tags.length) {
     const tags = element('ul', null, 'game-tags');
     bind(tags, 'aria-label', 'tags');
@@ -66,7 +70,11 @@ function gameCard(game, featured) {
   text(play, 'playGame');
   play.href = game.playUrl;
   bind(play, 'aria-label', () => t('playNamed', { title: game.title }));
-  info.append(play);
+  info.append(play, reactionBar(game, updated => {
+    game = updated;
+    text(counts, () => t('gameCounts', { likes: game.likeCount, plays: game.playCount }));
+    if (favorites && !game.viewer.favorited) reset(query);
+  }));
   article.append(cover, info);
   return { article, detail };
 }
@@ -186,5 +194,5 @@ if (favorites) {
 form.addEventListener('submit', (event) => { event.preventDefault(); apply(); });
 $('clear-filters').addEventListener('click', () => { form.reset(); apply(); });
 more.addEventListener('click', () => stale ? reset(query) : loadPage());
-window.addEventListener('pageshow', (event) => { if (event.persisted && favorites) reset(query); });
+window.addEventListener('pageshow', (event) => { if (event.persisted) reset(query); });
 reset(appliedFilters());

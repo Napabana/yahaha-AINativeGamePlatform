@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { plannerIssues, plannerSchema, roleBudgets } from './v2-role-contract.js';
+import { planValid } from './web/v2-contract.js';
 
 const brief = 'Three railway lanes. Jump and slide. Use the uploaded dog.';
 const id = '12345678-1234-1234-1234-123456789abc';
@@ -16,7 +17,8 @@ test('planner wire schema advertises nested bounds, exact fields and original up
   assert.deepEqual(schema.properties.assets.items.properties.id.enum, [id]);
   assert.equal(schema.properties.assets.maxItems, 1);
   assert.equal(schema.properties.requirements.maxItems, 18);
-  assert.equal(schema.properties.cases.items.properties.steps.maxItems, 10);
+  assert.equal(schema.properties.cases.maxItems, 10);
+  assert.equal(schema.properties.cases.items.properties.steps.maxItems, 20);
   const [wait, input] = schema.properties.cases.items.properties.steps.items.anyOf;
   assert.deepEqual(wait.required, ['ticks', 'key', 'mode']);
   assert.deepEqual(wait.properties.key.enum, ['']);
@@ -25,6 +27,26 @@ test('planner wire schema advertises nested bounds, exact fields and original up
   assert.ok(roleBudgets.coverage.maxTokens > 400);
   assert.ok(roleBudgets.code.maxTokens > 4096);
   assert.deepEqual(plannerIssues(draft(), brief, [id]), []);
+});
+
+test('planner and bundle accept 20 steps at 3900 ticks and reject overflow of each case limit', () => {
+  const plan = draft();
+  const wait = (ticks) => ({ ticks, key: '', mode: 'wait' });
+  plan.cases[1].steps = [wait(3600), wait(282), ...Array.from({ length: 18 }, () => wait(1))];
+  while (plan.cases.length < 10) plan.cases.push(structuredClone(plan.cases[0]));
+  assert.deepEqual(plannerIssues(plan, brief, [id]), []);
+  assert.equal(planValid(plan, brief, [id]), true);
+
+  for (const [mutate, issue] of [
+    [(overflow) => { overflow.cases[1].steps[1].ticks--; overflow.cases[1].steps.push(wait(1)); }, '$.cases[1].steps: expected 1–20 items'],
+    [(overflow) => { overflow.cases[1].steps[1].ticks++; }, '$.cases[1].steps: total ticks must be at most 3900'],
+    [(overflow) => overflow.cases.push(overflow.cases[0]), '$.cases: expected 2–10 items'],
+  ]) {
+    const overflow = structuredClone(plan);
+    mutate(overflow);
+    assert.deepEqual(plannerIssues(overflow, brief, [id]), [issue]);
+    assert.equal(planValid(overflow, brief, [id]), false);
+  }
 });
 
 test('planner diagnoses paths without returning private field names or values', () => {

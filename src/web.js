@@ -13,6 +13,8 @@ const load = (file, type) => {
   return { type, bytes: ['arcade.css', 'create.css'].includes(file) ? Buffer.concat([bytes, Buffer.from('\n'), playerStyle]) : bytes };
 };
 const resources = [
+  ['/reactions.js', 'reactions.js', js],
+  ['/platform.css', 'platform.css', css], ['/platform.js', 'platform.js', js],
   ['/auth', 'auth.html', html], ['/auth/activate', 'auth.html', html], ['/auth.css', 'auth.css', css],
   ['/account-access.css', 'account-access.css', css], ['/auth-client.js', 'auth-client.js', js],
   ['/account-admin.js', 'account-admin.js', js],

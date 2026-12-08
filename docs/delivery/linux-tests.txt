@@ -1,0 +1,134 @@
+ok 1 - public library paginates published metadata and serves distinct verified covers and the current bundle
+ok 2 - normal page routes expose the library and anonymous Play with the same-origin image policy
+ok 3 - combined discovery keeps each sort stable through changes and drops quarantined results
+ok 4 - public details are escaped and only the signed-in player can read or change their relationships
+ok 5 - most played uses persisted successful session starts and reconciles with operator counts
+ok 6 - mixed Create uploads are byte-exact, owner-bound, confirmed and subject to the task quota
+ok 7 - strict rules and chronological source frames reject malformed input
+ok 8 - only perception sends verified image bytes and a checkpoint binds the exact bytes
+ok 9 - pixel comparison catches an image that was packaged but never rendered
+ok 10 - downstream checkpoints reject copied private cues, including on recovery
+ok 11 - validator denies unknown fields, unlisted images, conflicting rules and unreachable goals
+ok 12 - private task access, missing company configuration and lease expiry use real API and SQLite
+ok 13 - migrations persist, reapply cleanly and enforce foreign keys
+ok 14 - legacy migration history survives reopening from CRLF to LF and rejects edited SQL
+ok 15 - legacy migration history survives reopening from LF to CRLF and rejects edited SQL
+ok 16 - new migrations record LF digests even when applied from CRLF files
+ok 17 - failed migration rolls back schema and history changes
+ok 18 - health routes distinguish pending migrations, storage, model configuration and liveness
+ok 19 - startup exits nonzero without required configuration
+ok 20 - versions keep task mappings and live bytes until CAS publish, archive and restore
+ok 21 - wire diagnostics are allowlisted and an owner retry requires charge confirmation
+ok 22 - scene compilation preserves model rules, colors and task asset slots
+ok 23 - planner validation reports safe paths, expected shapes and actual types or lengths
+ok 24 - Responses sends a bounded non-stored request with the schema in metadata and the prompt
+ok 25 - only an unsupported format is retried and both requests share their deadline, instructions and budget
+ok 26 - invalid output text gets a bounded diagnostic, and key-bearing content is rejected
+ok 27 - redirects, gateway errors, incomplete or refused output and oversized bodies fail without retries
+ok 28 - planner assets reserve their roles and direct design fills remaining roles
+ok 29 - planner rejects duplicate roles or uploads, generic entities and unknown artifact assignments
+ok 30 - worker persists response evidence, binds PNG bytes and bounds both validation retries
+ok 31 - google: first login ignores even a matching operator email and preserves account ownership
+ok 32 - google: simultaneous first logins and replay create one account without provider email
+ok 33 - google: a failed session insert rolls back new user and identity
+ok 34 - google: explicitly linked account owns identity and retains live operator checks
+ok 35 - google: state, PKCE, denial, expiry and session revocation during callback
+ok 36 - github: first login ignores even a matching operator email and preserves account ownership
+ok 37 - github: simultaneous first logins and replay create one account without provider email
+ok 38 - github: a failed session insert rolls back new user and identity
+ok 39 - github: explicitly linked account owns identity and retains live operator checks
+ok 40 - github: state, PKCE, denial, expiry and session revocation during callback
+ok 41 - Google rejects invalid signature, audience, issuer, nonce and expiry before signup
+ok 42 - OAuth configuration fails closed and only admits loopback fixtures in tests
+ok 43 - OAuth migration preserves an existing email account and session
+ok 44 - a full-budget one-turn Pi tool succeeds after more than 1024 SSE deltas and reloads old metrics
+ok 45 - long planner repairs survive streamed arguments, receipts, downstream context and the QA plan limit
+ok 46 - Pi stores, resumes, and sends useful larger source to repair without clipping it
+ok 47 - code roles accept exact source and escaped JSON ceilings through Pi and bounded SSE
+ok 48 - code roles reject per-module, aggregate and count overflow before accepting a tool result
+ok 49 - delta bytes are capped independently of the final tool object
+ok 50 - Pi role rejects second tool before tool execution
+ok 51 - Pi role rejects structural event flood before tool execution
+ok 52 - Pi role rejects reported excess tokens before tool execution
+ok 53 - Pi role rejects argument bytes before tool execution
+ok 54 - Pi role rejects wire bytes before tool execution
+ok 55 - Pi role rejects malformed wire JSON before tool execution
+ok 56 - Pi role rejects invalid wire field before tool execution
+ok 57 - Pi role rejects malformed arguments JSON before tool execution
+ok 58 - Pi role rejects stream cut after partial arguments before tool execution
+ok 59 - Pi role rejects tool done without terminal response before tool execution
+ok 60 - Pi role rejects terminal with incomplete tool before tool execution
+ok 61 - Pi role rejects incomplete response before tool execution
+ok 62 - Pi role rejects failed response before tool execution
+ok 63 - Pi bounds result serialization separately from review wire bytes
+ok 64 - Pi role records metrics on configuration failure and timeout
+ok 65 - first paint follows browser defaults and explicit choices survive navigation and system changes
+ok 66 - the sandbox keeps progress, canvas colors and the outcome when its appearance changes
+ok 67 - SSE "\\r" survives every split
+ok 68 - SSE "\\n" survives every split
+ok 69 - SSE "\\r\\n" survives every split
+ok 70 - SSE distinguishes a broken delimited event from a broken tail
+ok 71 - gateway framing failure records counters without payload or a second request
+ok 72 - migration 004 checkpoint survives reopen and detects input, payload and trace mismatches
+ok 73 - worker recovers code from both older request fingerprints and rejects unrelated fingerprints
+ok 74 - the shared staged verifier rejects stale, corrupt and missing manifest bytes without writing
+ok 75 - staged worker restart commits one private draft and public Play traces the published bytes
+ok 76 - real v2 worker resumes after Stop and rechecks a rejected QA package on owner retry
+ok 77 - worker retains a completed validation rejection before ROLE_WIRE_JSON
+ok 78 - worker retains a completed validation rejection before ROLE_STREAM_CUT
+ok 79 - operator permission is enforced server-side and owner retry is private and idempotent
+ok 80 - interrupted immutable upload compares bytes and does not write an existing object again
+ok 81 - planner wire schema advertises nested bounds, exact fields and original upload IDs
+ok 82 - planner and bundle accept 20 steps at 3900 ticks and reject overflow of each case limit
+ok 83 - planner diagnoses paths without returning private field names or values
+ok 84 - planner diagnoses cross-field requirements using the original brief
+ok 85 - production planner budget and schema reach Responses and real Pi hands the root object to the validator
+ok 86 - v2 contracts require concrete upload mapping, both input modes and a playable entry
+ok 87 - evidence is required and binds to the exact playable bytes
+ok 88 - public paths serve both runtimes and reserve QA evidence for owners
+ok 89 - admin login shares verification, denies regular accounts without issuing or replacing a session, and returns a fixed destination
+ok 90 - operator management requires authorization, confirmation and same origin, and serializes competing revocations
+ok 91 - invitations bind one new account, expire, prevent replay and collisions, and keep the secret out of stored audit
+ok 92 - operator access is server-enforced for console, records, streams and writes
+ok 93 - takedown and restore keep the pointer, suppress public reads and audit only effective writes
+ok 94 - a bundle read already in flight withholds bytes after takedown
+ok 95 - observed corruption quarantines the version and requires a reviewed, verified repair
+ok 96 - trace scope and Last-Event-ID prevent cross-scope reads and replay duplicates
+ok 97 - third planning round handles legacy coverage and reuses confirmed checkpoints
+ok 98 - third planning round handles missing coverage and reuses confirmed checkpoints
+ok 99 - third planning round handles covered coverage and reuses confirmed checkpoints
+ok 100 - trusted runtime gives one press edge per hold, exhausts distinct guesses, and freezes at win and loss
+ok 101 - shared owner failure renderer inserts feedback as literal text
+ok 102 - private author input routes recover real uploads and edited tasks keep their source
+ok 103 - real worker replans after rejected coverage without replaying a cached rejection or duplicating the retry
+ok 104 - seed resumes a partial object write and publishes each immutable handmade fixture once
+ok 105 - reserved email collision fails before creating objects or editing an existing user
+ok 106 - Play deduplicates and validates timed phases, and revalidates public bytes against the public pointer
+ok 107 - Operations prices matching model usage and keeps missing receipts and rates unknown
+ok 108 - Play client waits for the explicit load action and for the bridge start acknowledgement
+ok 109 - legacy bridge paints readiness and starts simulation only after trusted movement
+ok 110 - V2 bridge acknowledges player start after the worker confirms reset
+ok 111 - v2 heartbeat reports recent worker progress during an in-flight command but stops for a stalled worker
+ok 112 - interactive clock carries fractional debt at a fixed 30Hz through jitter
+ok 113 - worker backpressure, pause, hiding and terminal state leave no clock polling
+ok 114 - a short key tap while the worker is busy survives to the next command exactly once
+ok 115 - player fields are a bounded projection and outcomes must agree with QA
+ok 116 - legacy bundle size matches the public payload and the account uses the existing operator guard
+ok 117 - operator compares linked legacy, resumed and failed QA evidence across task attempts
+ok 118 - Coastal Post is installed once and served through public V2 routes
+ok 119 - an existing full publication keeps its author, dates and object index
+ok 120 - a partial install accepts identical objects and refuses to overwrite a conflicting object
+ok 121 - unsigned export validation prevents altered bytes and private files from reaching storage
+ok 122 - launcher seeds only after Compose readiness and reports subprocess failures
+ok 123 - history reconciles a finalized event while the owner stream replays only newer IDs
+ok 124 - operator retry is authorized, confirmed and audited only once
+ok 125 - owner retry preserves the unknown token hold, requires confirmation and enforces both bounds
+ok 126 - account reservations serialize across connections and survive a restart and lease loss
+ok 127 - bounded wire dispatch settles valid provider error receipts and holds incomplete usage
+ok 128 - operator can reconcile confirmed usage exactly once and change account limits with a revision
+# tests 128
+# pass 128
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 71013.079621

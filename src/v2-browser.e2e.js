@@ -59,10 +59,15 @@ async function run(source) {
 }
 
 // Run inside the app container against its real isolated Chromium queue.
-test('large game survives SQLite checkpoint reload, browser repair and public bundle verification', { timeout: 2 * jobTimeout + 30_000 }, async (t) => {
+test('large game survives SQLite checkpoint reload, browser repair and public bundle verification', { timeout: 3 * jobTimeout + 30_000 }, async (t) => {
   assert.ok(Buffer.byteLength(track) > 40 * 1024 && Buffer.byteLength(track) < 64 * 1024);
   const failing = candidate(main.replace('x >= 85', 'x >= 500'));
-  const fixed = candidate(main);
+  const partlyFixed = candidate(main);
+  const fixed = candidate(main.replace('let x;', 'let x, elapsed;').replace('x = 20 + seed;', 'x = 20 + seed; elapsed = 0;')
+    .replace("return x >= 85 ? 'win' : 'playing';", "elapsed++; return x >= 85 ? 'win' : elapsed >= 8 ? 'lose' : 'playing';")
+    .replace('ctx.drawImage(sprite, x, 125, 32, 32);', 'ctx.drawImage(sprite, x, 125 + (elapsed ?? 0), 32, 32);'));
+  const fullPlan = { ...plan, cases: [...plan.cases, { name: 'Time expires', checks: [0], seed: 5,
+    steps: [{ mode: 'wait', key: '', ticks: 3 }, { mode: 'wait', key: '', ticks: 6 }], expect: 'lose' }] };
   const oversized = candidate(main, `/*${'界'.repeat(21_844)}x*/`);
   assert.equal(Buffer.byteLength(oversized.modules[1].code), 65_537);
   const db = openDatabase(':memory:');
@@ -74,7 +79,7 @@ test('large game survives SQLite checkpoint reload, browser repair and public bu
   const storage = { bucket: 'local-fixtures', async readObject(key, type, max) {
     const value = objects.get(key);
     if (!value) return null;
-    return value.type === type && value.bytes.length <= max ? value : { corrupt: true };
+    return value.type === type && value.bytes.length <= max ? value.bytes : { corrupt: true };
   }, async putObject(key, type, bytes) { assert.ok(!objects.has(key)); objects.set(key, { type, bytes: Buffer.from(bytes) }); return true; } };
   const app = createApp({ db, storage, appOrigin: site, runtimeOrigin: 'http://127.0.0.1:8081', manifestKey, manifestKeyId });
   const requests = [];
@@ -85,9 +90,9 @@ test('large game survives SQLite checkpoint reload, browser repair and public bu
     requests.push({ path: req.url, request });
     const input = JSON.parse(request.input[0].content);
     const description = request.tools[0].description;
-    const value = description === 'Planning gameplay and replay checks.' ? plan :
+    const value = description === 'Planning gameplay and replay checks.' ? fullPlan :
       description === 'Checking coverage against the original brief.' ? { status: 'covered', note: '' } :
-      input.brief.endsWith('Oversize fixture.') ? oversized : input.candidate ? fixed : failing;
+      input.brief.endsWith('Oversize fixture.') ? oversized : !input.candidate ? failing : input.candidate.modules[0].code === main ? fixed : partlyFixed;
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     res.end(`data: ${JSON.stringify({ type: 'response.completed', response: { status: 'completed',
       usage: { input_tokens: 1000, output_tokens: 1200, total_tokens: 2200 },
@@ -151,17 +156,17 @@ test('large game survives SQLite checkpoint reload, browser repair and public bu
   assert.equal(JSON.parse(stored.payload).evidence.metrics.usage.output, 1200);
   worker = createV2Worker(options);
   const status = db.prepare("SELECT * FROM generation_tasks WHERE id=? AND status IN ('succeeded','failed')");
-  const result = await until(() => status.get(task), 2 * jobTimeout);
+  const result = await until(() => status.get(task), 3 * jobTimeout);
   assert.equal(result.status, 'succeeded', result.error_code);
   assert.equal(result.v2_run, 2);
   assert.equal(checkpoint.get(task, 'code_0').event_id, stored.event_id);
-  assert.equal(JSON.parse(checkpoint.get(task, 'qa_0').payload).issue, 'WRONG_OUTCOME');
-  const qa = JSON.parse(checkpoint.get(task, 'qa_1').payload).data;
-  const [keyboard, touch] = qa.report.replay;
+  const qa = JSON.parse(checkpoint.get(task, 'qa_2').payload).data;
+  const [keyboard, touch, loss] = qa.report.replay;
   assert.deepEqual(keyboard, touch);
   assert.equal(touch.outcome, 'win');
   assert.equal(touch.inputs, 2);
-  assert.equal(qa.images.length, 8);
+  assert.equal(loss.outcome, 'lose');
+  assert.equal(qa.images.length, 11);
   const frame = Buffer.from(qa.images.find(([path]) => path === 'evidence/1-start.png')[1], 'base64');
   const { data, info } = await sharp(frame).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.deepEqual([info.width, info.height], [640, 360]);
@@ -169,25 +174,40 @@ test('large game survives SQLite checkpoint reload, browser repair and public bu
   assert.deepEqual(pixel(22, 129), [255, 170, 68]);
   assert.deepEqual(pixel(639, 359), [238, 34, 85]);
   assert.deepEqual(pixel(0, 20), [71, 85, 131]);
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 5);
   assert.ok(requests.every(({ path }) => path === '/v1/responses'));
   assert.equal(requests[2].request.max_output_tokens, 12_288);
-  assert.equal(requests[3].request.max_output_tokens, 32_768);
-  const repair = JSON.parse(requests[3].request.input[0].content);
-  assert.deepEqual(repair.candidate, failing);
-  assert.deepEqual(repair.scenario, plan.cases[0]);
-  assert.equal(repair.failure.issue, 'WRONG_OUTCOME');
-  assert.deepEqual(JSON.parse(checkpoint.get(task, 'code_1').payload).data, fixed);
+  for (const [index, scenarioIndex, prior, endTicks] of [[0, 0, failing, [2, 4, 6]], [1, 2, partlyFixed, [3, 9]]]) {
+    const { request: wire } = requests[3 + index];
+    assert.equal(wire.max_output_tokens, 32_768);
+    const repair = JSON.parse(wire.input[0].content);
+    const scenario = fullPlan.cases[scenarioIndex];
+    const failed = JSON.parse(checkpoint.get(task, `qa_${index}`).payload);
+    const outcomes = endTicks.map(() => 'playing');
+    assert.equal(failed.issue, 'WRONG_OUTCOME');
+    assert.deepEqual(failed.evidence.stepOutcomes, outcomes);
+    assert.deepEqual(repair.candidate, prior);
+    assert.deepEqual(repair.scenario, scenario);
+    assert.deepEqual(repair.failure, { issue: 'WRONG_OUTCOME', scenario: scenarioIndex, instruction: endTicks.length - 1,
+      observed: 'playing', expected: scenario.expect });
+    assert.equal(repair.diagnosis.stage, 'capture');
+    assert.equal(repair.diagnosis.tickHz, 30);
+    assert.deepEqual(repair.diagnosis.timeline, scenario.steps.map((step, i) => ({ instruction: i, ...step,
+      startTick: endTicks[i - 1] ?? 0, endTickExclusive: endTicks[i], observed: outcomes[i] })));
+    assert.equal(repair.privateFrames, undefined);
+    assert.equal(repair.diagnosis.frames, undefined);
+  }
+  assert.deepEqual(JSON.parse(checkpoint.get(task, 'code_2').payload).data, fixed);
 
   const preview = await request(`/api/v1/tasks/${task}/preview`, { headers });
-  assert.equal(preview.statusCode, 200);
+  assert.equal(preview.statusCode, 200, preview.body);
   const { gameId, versionId } = preview.json();
   const published = await request(`/api/v1/games/${gameId}/publish`, { method: 'POST', payload: { versionId },
     headers: { ...headers, 'idempotency-key': task } });
   assert.equal(published.statusCode, 200, published.body);
   const bundle = `/api/v1/games/${gameId}/versions/${versionId}/bundle/`;
   const manifest = await request(`${bundle}manifest.json`);
-  assert.equal(manifest.statusCode, 200);
+  assert.equal(manifest.statusCode, 200, manifest.body);
   assert.ok(manifest.json().files.some(({ path, size }) => path === 'modules/track.js' && size === Buffer.byteLength(track)));
   for (const { path, code } of fixed.modules) {
     const file = await request(`${bundle}${path}`);
@@ -202,7 +222,7 @@ test('large game survives SQLite checkpoint reload, browser repair and public bu
   assert.equal(db.prepare('SELECT id FROM games WHERE source_task_id=?').get(rejectedTask), undefined);
   assert.equal((await request(`/api/v1/tasks/${rejectedTask}/preview`, { headers })).statusCode, 409);
   assert.equal(objects.size, before);
-  assert.equal(replays.length, 2);
+  assert.equal(replays.length, 3);
   assert.equal(JSON.parse(checkpoint.get(rejectedTask, 'code_2').payload).evidence.roleCode, 'ROLE_TOOL_FIELD');
 
   const build = await buildV2({ plan, candidate: fixed, assets: [{ id: assetId }], readAsset: sprite });
@@ -216,9 +236,11 @@ test('browser distinguishes boot errors from step errors', { timeout: 2 * jobTim
   const boot = await run('throw Error("controlled ready failure"); export function createGame() {}');
   assert.equal(boot.reply.error, 'CANDIDATE_RUNTIME');
   assert.equal(boot.reply.evidence.stage, 'ready');
+  assert.equal(boot.reply.evidence.runtimePhase, 'load');
   assert.equal(boot.reply.scenario, -1);
   const step = await run(main.replace("if (held.has('ArrowRight')) x += stride;", "if (held.has('ArrowRight')) throw Error('controlled step failure');"));
   assert.equal(step.reply.error, 'CANDIDATE_RUNTIME');
   assert.equal(step.reply.evidence.stage, 'step');
+  assert.equal(step.reply.evidence.runtimePhase, 'advance');
   assert.equal(step.reply.scenario, 0);
 });

@@ -5,10 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { once } from 'node:events';
+import { coverageSchema, validCoverage } from './create-planning.js';
+import { perceptionContract, publicObservationInput } from './create-perception.js';
 import { runPiRole } from './pi-role-session.js';
 import { responseByteLimit } from './pi-role-stream.js';
-import { codeSchema, roleBudgets, roleIO } from './v2-role-contract.js';
-import { candidateValid, sourceLimits } from './web/v2-contract.js';
+import { buildV2 } from './v2-artifact.js';
+import { codeSchema, plannerIssues, plannerSchema, roleBudgets, roleIO, roleRecordBytes } from './v2-role-contract.js';
+import { candidateValid, planPath, sourceLimits, v2Limits } from './web/v2-contract.js';
 
 const parameters = { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] };
 const record = (type, fields) => `data: ${JSON.stringify({ type, ...fields })}\n\n`;
@@ -81,6 +84,81 @@ test('a full-budget one-turn Pi tool succeeds after more than 1024 SSE deltas an
   assert.deepEqual(loaded.result, value);
   assert.deepEqual(loaded.metrics, { ...previous.metrics, responseByteBudget: 4 * 1024 * 1024 });
   assert.equal(requests.length, 1);
+});
+
+test('long planner repairs survive streamed arguments, receipts, downstream context and the QA plan limit', async (t) => {
+  const cap = 24 * 1024;
+  const assets = Array.from({ length: 3 }, (_, i) => ({ id: `12345678-1234-1234-1234-123456789ab${i}`,
+    usage: `Image ${i} ${'景'.repeat(100)}`, width: 640, height: 360, sha256: 'a'.repeat(64) }));
+  const assetIds = assets.map(({ id }) => id);
+  const requirements = Array.from({ length: 18 }, (_, i) => ({ quote: `${i}${'景'.repeat(79)}`, design: '场'.repeat(200) }));
+  const brief = `${requirements.map(({ quote }) => quote).join('\n')}\nRevision: ${'\u0001'.repeat(1400)}.`;
+  const plan = { title: 'Railway', description: '铁路'.repeat(120), objective: '终点'.repeat(100), tags: [],
+    requirements, assets: assetIds.map((id) => ({ id, purpose: '装饰'.repeat(60) })),
+    controls: [{ key: 'ArrowRight', en: 'Move right', zh: '右' }],
+    cases: Array.from({ length: 10 }, (_, i) => ({ name: `Replay ${i}`, seed: i, expect: 'win',
+      checks: requirements.map((_, index) => index), steps: Array.from({ length: 10 }, (_, j) => ({
+        key: j % 2 ? 'ArrowRight' : '', mode: j % 2 ? 'touch' : 'wait', ticks: 10,
+      })) })) };
+  const schema = plannerSchema(assetIds);
+  assert.deepEqual(plannerIssues(plan, brief, assetIds, schema), []);
+  const serialized = JSON.stringify(plan);
+  const planBytes = Buffer.byteLength(serialized);
+  assert.ok(planBytes > 16 * 1024 && planBytes < cap);
+  const args = serialized + ' '.repeat(cap - planBytes);
+  const missing = { requirement: 'Use each image in its assigned role.', repair: 'Show each of the three images in checked frames.' };
+  const review = { status: 'missing', missing: [missing] };
+  const sources = [...assetIds.map((artifactId) => ({ source: artifactId, kind: 'render', artifactId })),
+    ...[1, 2, 3].map((order) => ({ source: `private-fixture-id:${order}`, kind: 'footage', atMs: order * 100, order }))];
+  const privateCue = 'Synthetic private rule for this fixture only.';
+  const perception = { visual: sources.map(({ source }) => ({ source, observations: Array(3).fill('观'.repeat(88)) })),
+    rules: [privateCue, ...Array(7).fill('规'.repeat(96))] };
+  assert.ok(perceptionContract(sources, {}).validate(perception));
+  const context = { brief, assets, observations: publicObservationInput(perception, sources) };
+  const coverageInput = { ...context, plan };
+  const nextInput = { ...context, previousDraft: plan, feedback: { missingItems: review.missing } };
+  assert.ok(Buffer.byteLength(JSON.stringify(coverageInput)) > 40 * 1024);
+  const { run, requests, dir } = await fixture(t, (res, n) => {
+    if (n === 1) {
+      let batch = '';
+      for (const delta of args) {
+        batch += record('response.function_call_arguments.delta', { item_id: 'f'.repeat(240), output_index: 0, sequence_number: 123456, delta });
+        if (batch.length >= 64 * 1024) { res.write(batch); batch = ''; }
+      }
+      res.write(batch);
+    }
+    const reply = [args, JSON.stringify(review), serialized, `${args} `, JSON.stringify({ ...plan, title: privateCue })][n - 1];
+    finish(res, reply, n === 2 ? 400 : 2300);
+  });
+  const options = { ...roleBudgets.planner, timeoutMs: 30_000, role: 'planner_0', input: context,
+    tool: { name: 'submit_result', description: 'Submit plan', parameters: schema,
+      validate: (value) => plannerIssues(value, brief, assetIds, schema).length === 0 } };
+  const first = await run(options);
+  assert.deepEqual(first.result, plan);
+  assert.equal(first.metrics.argumentBytes, cap);
+  assert.equal(first.metrics.argumentDeltaBytes, cap);
+  assert.ok(first.metrics.responseBytes > 4 * 1024 * 1024);
+  assert.equal(first.metrics.toolValueBytes, planBytes);
+  const receipt = await readFile(join(dir, 'role-planner_0.json'));
+  assert.ok(receipt.length > planBytes && receipt.length <= roleRecordBytes('planner_0'));
+  assert.equal(roleRecordBytes('planner_0'), cap + 16 * 1024);
+  assert.equal((await run(options)).resumed, true);
+  assert.equal(requests.length, 1);
+  assert.deepEqual((await run({ ...options, ...roleBudgets.coverage, role: 'coverage_0', input: coverageInput,
+    tool: { ...options.tool, parameters: coverageSchema, validate: validCoverage } })).result, review);
+  const repaired = await run({ ...options, role: 'planner_1', input: nextInput });
+  assert.deepEqual(repaired.result, plan);
+  assert.deepEqual(JSON.parse(requests[1].input[0].content), coverageInput);
+  assert.deepEqual(JSON.parse(requests[2].input[0].content), nextInput);
+  assert.doesNotMatch(requests[2].input[0].content, /private-fixture-id/);
+  const { files } = await buildV2({ plan: repaired.result, candidate: { modules: [{ path: 'modules/main.js', code: 'export const fixture = true;' }] },
+    assets, readAsset: async () => Buffer.alloc(0) });
+  assert.equal(files.get(planPath).length, planBytes);
+  assert.ok(files.get(planPath).length <= v2Limits.data);
+  await assert.rejects(run({ ...options, role: 'planner_2', input: nextInput }), (error) => error.code === 'ROLE_ARGUMENT_BYTES' &&
+    error.metrics.argumentBytes === cap + 1 && error.metrics.upstreamTerminal === 1);
+  await assert.rejects(run({ ...options, role: 'planner_3', input: nextInput }), (error) => error.code === 'ROLE_TOOL_FIELD' &&
+    error.metrics.toolStarts === 0 && error.metrics.upstreamTerminal === 1);
 });
 
 test('Pi stores, resumes, and sends useful larger source to repair without clipping it', async (t) => {
@@ -195,6 +273,7 @@ test('code roles reject per-module, aggregate and count overflow before acceptin
   ];
   assert.equal(Buffer.byteLength(cases[0].modules[0].code), 64 * 1024 + 1);
   assert.equal(cases[1].modules.reduce((size, { code }) => size + Buffer.byteLength(code), 0), 128 * 1024 + 1);
+  assert.equal(cases[2].modules.length, 6);
   const { run } = await fixture(t, (res, n) => finish(res, JSON.stringify(cases[n - 1])));
   for (const n of cases.keys()) {
     await assert.rejects(run({ ...codeOptions, role: `code_${n}` }), (error) => error.code === 'ROLE_TOOL_FIELD' &&
@@ -215,14 +294,14 @@ for (const [name, code, reply, terminal = 0] of [
   ['second tool', 'ROLE_LIMIT', (res) => res.end(record('response.output_item.added', { item: offered }).repeat(2))],
   ['structural event flood', 'ROLE_LIMIT', (res) => res.end(record('response.in_progress', {}).repeat(65))],
   ['reported excess tokens', 'ROLE_LIMIT', (res) => finish(res, '{"text":"ok"}', 2301), 1],
-  ['argument bytes', 'ROLE_ARGUMENT_BYTES', (res) => finish(res, JSON.stringify({ text: '界'.repeat(3000) })), 1],
+  ['argument bytes', 'ROLE_ARGUMENT_BYTES', (res) => finish(res, JSON.stringify({ text: '界'.repeat(8192) })), 1],
   ['wire bytes', 'ROLE_RESPONSE_BYTES', (res) => res.end(':x\n'.repeat(Math.ceil(responseByteLimit / 3) + 1))],
   ['malformed wire JSON', 'ROLE_WIRE_JSON', (res) => res.end('data: {"private marker"\n\n')],
   ['invalid wire field', 'ROLE_WIRE_FIELD', (res) => res.end(record('response.function_call_arguments.delta', { delta: 10 }))],
   ['malformed arguments JSON', 'ROLE_ARGUMENT_JSON', (res) => finish(res, '{"text":'), 1],
   ['stream cut after partial arguments', 'ROLE_STREAM_CUT', (res) => res.end(record('response.function_call_arguments.delta', { delta: '{' }).trimEnd())],
   ['tool done without terminal response', 'ROLE_STREAM_CUT', (res) => res.end(record('response.output_item.done', { item: { ...offered, arguments: '{"text":"valid"}' } }))],
-  ['terminal with incomplete tool', 'ROLE_TOOL_UNFINISHED', (res) => res.end(complete([{ ...offered, status: 'in_progress', arguments: '{"text":"valid"}' }]).slice(0, -1)), 1],
+  ['terminal with incomplete tool', 'ROLE_TOOL_UNFINISHED', (res) => res.end(complete([{ ...offered, status: 'in_progress', arguments: '{"text":"ok"}' }]).slice(0, -1)), 1],
   ['incomplete response', 'ROLE_UPSTREAM_INCOMPLETE', (res) => res.end(record('response.incomplete', { response: { status: 'incomplete', usage: usage(400) } })), 2],
   ['failed response', 'ROLE_UPSTREAM_FAILED', (res) => res.end(record('response.failed', { response: { status: 'failed', usage: usage(400) } })), 3],
 ]) {

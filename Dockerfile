@@ -8,9 +8,11 @@ RUN npm ci --omit=dev --no-audit --no-fund --cache /tmp/yahaha-npm \
     && rm -rf /tmp/yahaha-npm \
     && install -d -o node -g node /data/sqlite
 COPY src/ ./src/
-COPY scripts/product/ ./scripts/product/
+COPY scripts/product/*.mjs ./scripts/product/
+COPY scripts/product/fixtures/coastal-post/ ./scripts/product/fixtures/coastal-post/
 # Match the tests/ entries in the npm test script and .dockerignore.
 COPY tests/demo-seed.test.mjs \
+    tests/reviewer-start.test.mjs \
     tests/admin-console.test.mjs \
     tests/play-observability.test.mjs \
     tests/play-runtime-bridge.test.mjs \
@@ -19,6 +21,7 @@ COPY tests/demo-seed.test.mjs \
     tests/qa-comparison.test.mjs \
     tests/token-budget.test.mjs \
     tests/create-recovery.test.mjs \
+    tests/create-planning.test.mjs \
     tests/admin-accounts.test.mjs \
     ./tests/
 USER node

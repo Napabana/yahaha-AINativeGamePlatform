@@ -42,6 +42,7 @@ export function openRuntime({ descriptor, runtimeOrigin, container, onState, cre
   function cleanup() {
     abort.abort();
     clearTimeout(watch);
+    document.removeEventListener('visibilitychange', onVisibility);
     unsubscribe?.();
     port?.close();
     player?.close();
@@ -55,6 +56,9 @@ export function openRuntime({ descriptor, runtimeOrigin, container, onState, cre
     lastSignal = performance.now();
     clearTimeout(watch);
     watch = setTimeout(checkHeartbeat, 5000);
+  }
+  function onVisibility() {
+    if (!document.hidden && !abort.signal.aborted) expectHeartbeat();
   }
   function checkHeartbeat() {
     if (document.hidden || performance.now() - lastSignal < 5000) watch = setTimeout(checkHeartbeat, 5000);
@@ -159,6 +163,7 @@ export function openRuntime({ descriptor, runtimeOrigin, container, onState, cre
         { type: 'preferences', sessionId, ...appearance() }));
     }, { once: true });
     player = mountPlayer(container, frame, { v2, focusGame: () => port?.postMessage({ type: 'focus_game', sessionId }) });
+    document.addEventListener('visibilitychange', onVisibility);
     expectHeartbeat();
   }
   load().catch((error) => {

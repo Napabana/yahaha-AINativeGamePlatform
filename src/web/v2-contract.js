@@ -9,6 +9,7 @@ export const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space',
 export const shaPattern = /^[a-f0-9]{64}$/;
 export const v2Limits = { total: 24 * 1024 * 1024, manifest: 64 * 1024, data: 64 * 1024, image: 4 * 1024 * 1024, files: 48 };
 export const sourceLimits = Object.freeze({ modules: 5, moduleBytes: 64 * 1024, totalBytes: 128 * 1024 });
+export const caseStepLimit = 20;
 const utf8 = new TextEncoder();
 export const exact = (value, fields) => value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === fields.length && fields.every((field) => Object.hasOwn(value, field));
@@ -35,7 +36,7 @@ export function planValid(plan, brief, assetIds) {
     if (!exact(c, ['name','checks','seed','steps','expect']) || !sized(c.name, 1, 60) || !count(c.seed, 0, 0x7fffffff) ||
         !['playing','win','lose'].includes(c.expect) || !Array.isArray(c.checks) || !c.checks.length ||
         !c.checks.every((i) => count(i, 0, plan.requirements.length - 1)) ||
-        !Array.isArray(c.steps) || !count(c.steps.length, 1, 10)) return false;
+        !Array.isArray(c.steps) || !count(c.steps.length, 1, caseStepLimit)) return false;
     let ticks = 0;
     for (const s of c.steps) {
       if (!exact(s, ['ticks','key','mode']) || !count(s.ticks, 1, 3600) ||

@@ -61,8 +61,8 @@ function completeMetrics(metrics, allowLegacy = false) {
   const versions = allowLegacy ? [counters, budgetCounters, previousCounters, legacyCounters] : [counters];
   const fields = versions.find((keys) => exactKeys(metrics, [...keys, 'usage']));
   return !!fields && fields.every((field) => isCount(metrics[field])) &&
-    (fields !== counters || metrics.usageKnown <= 31) &&
     metrics.requests === 1 && metrics.turns === 1 && metrics.agentEnds === 1 && metrics.assistantMessages === 1 &&
+    (fields !== counters || metrics.usageKnown <= 31) &&
     metrics.events > 0 && metrics.events <= eventLimit && metrics.toolStarts === 1 && metrics.toolEnds === 1 &&
     metrics.toolErrors === 0 && metrics.usageSamples <= 1 &&
     (fields === legacyCounters || (metrics.toolExecutions === 1 && metrics.upstreamTerminal === 1 && metrics.terminalAtEOF <= 1)) &&
@@ -160,7 +160,7 @@ export async function runPiRole({ companyModel, taskDir, role, revision = 1, sys
           stored.version !== checkpointVersion || stored.role !== role || stored.fingerprint !== fingerprint ||
           !completeMetrics(stored.metrics, true)) throw failure('CHECKPOINT_INVALID');
       // Old records predate this counter. Their historical wire allowance was 4 MiB.
-      if (!Object.hasOwn(stored.metrics, 'responseByteBudget')) metrics.responseByteBudget = roleIO('planner_0').responseBytes;
+      if (!Object.hasOwn(stored.metrics, 'responseByteBudget')) metrics.responseByteBudget = 4 * 1024 * 1024;
       Object.assign(metrics, stored.metrics);
       if (!Object.hasOwn(stored.metrics, 'usageKnown')) delete metrics.usageKnown;
       let result;

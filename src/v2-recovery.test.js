@@ -56,7 +56,7 @@ function roleResult(role) {
   return role.startsWith('planner') ? plan : role.startsWith('coverage') ? { status: 'covered', note: '' } : candidate;
 }
 
-test('real v2 worker resumes the plan after Stop and reuses large code after owner retry', async (t) => {
+test('real v2 worker resumes after Stop and rechecks a rejected QA package on owner retry', async (t) => {
   const db = fixture(t);
   const { request, account } = taskApi(t, db);
   const owner = await account('owner');
@@ -65,7 +65,7 @@ test('real v2 worker resumes the plan after Stop and reuses large code after own
   const replays = [];
   const options = { db, bundle: {}, async replay(job) {
     replays.push(job);
-    return { error: 'BROWSER_UNAVAILABLE' };
+    return { error: 'QA_REQUEST_INVALID', scenario: -1, instruction: -1, evidence: { stage: 'queue' } };
   }, async roleRunner({ role }) {
     calls.push(role);
     return { result: roleResult(role) };
@@ -74,6 +74,7 @@ test('real v2 worker resumes the plan after Stop and reuses large code after own
   const events = (phase) => db.prepare(`SELECT id,attempt,parent_id,status,code,input_sha,output_sha FROM trace_events
     WHERE task_id=? AND phase=? ORDER BY id`).all(task, phase).map((event) => ({ ...event }));
   const loadCode = () => db.prepare("SELECT * FROM generation_checkpoints WHERE task_id=? AND stage='code_0'").get(task);
+  const loadPlan = () => db.prepare("SELECT * FROM generation_checkpoints WHERE task_id=? AND stage='plan'").get(task);
   async function runUntilFailed(attempt, code) {
     const worker = createV2Worker(options);
     try { await until(() => snapshot().status === 'failed'); } finally { await worker.close(); }
@@ -93,8 +94,13 @@ test('real v2 worker resumes the plan after Stop and reuses large code after own
   assert.equal(snapshot().v2_run, 1);
   assert.deepEqual(calls, ['planner_0', 'coverage_0']);
   assert.equal(loadCode(), undefined);
+  const savedPlan = loadPlan();
+  assert.deepEqual(JSON.parse(savedPlan.payload).data, plan);
 
-  await runUntilFailed(2, 'BROWSER_UNAVAILABLE');
+  await runUntilFailed(2, 'QA_REQUEST_INVALID');
+  const history = await request(`/api/v1/tasks/${task}/history`, owner);
+  assert.equal(history.statusCode, 200, history.body);
+  assert.equal(history.json().canRetry, true);
   assert.deepEqual(calls, ['planner_0', 'coverage_0', 'code_0']);
   assert.ok(events('plan').some(({ attempt, status }) => attempt === 2 && status === 'resumed'));
   assert.deepEqual(events('service_retry'), []);
@@ -112,17 +118,20 @@ test('real v2 worker resumes the plan after Stop and reuses large code after own
   const expectedReplay = { digest: build.digest, files: [...build.files].map(([path, bytes]) => [path, bytes.toString('base64')]) };
   assert.deepEqual(replays, [expectedReplay]);
   const retryEvent = await retry(2);
-  await runUntilFailed(3, 'BROWSER_UNAVAILABLE');
+  await runUntilFailed(3, 'QA_REQUEST_INVALID');
   assert.equal(events('worker').find(({ attempt }) => attempt === 3)?.parent_id, retryEvent);
+  assert.ok(events('plan').some(({ attempt, status, parent_id }) =>
+    attempt === 3 && status === 'resumed' && parent_id === savedPlan.event_id));
   const resumed = { ...generated, id: events('code_0')[1]?.id, attempt: 3, parent_id: saved.event_id, status: 'resumed' };
   assert.deepEqual(events('code_0'), [generated, resumed]);
+  assert.deepEqual(loadPlan(), savedPlan);
   assert.deepEqual(loadCode(), saved);
   assert.deepEqual(calls, ['planner_0', 'coverage_0', 'code_0']);
   assert.deepEqual(replays, [expectedReplay, expectedReplay]);
   assert.deepEqual(events('qa_0').map(({ attempt, parent_id, status, code, input_sha }) =>
     [attempt, parent_id, status, code, input_sha]), [
-    [2, saved.event_id, 'failed', 'BROWSER_UNAVAILABLE', build.digest],
-    [3, saved.event_id, 'failed', 'BROWSER_UNAVAILABLE', build.digest],
+    [2, saved.event_id, 'failed', 'QA_REQUEST_INVALID', build.digest],
+    [3, saved.event_id, 'failed', 'QA_REQUEST_INVALID', build.digest],
   ]);
 
   // Keep the previously confirmed trace and digest while changing the stored bytes.

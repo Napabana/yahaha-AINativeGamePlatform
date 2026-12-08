@@ -99,7 +99,11 @@ test('staged worker restart commits one private draft and public Play traces the
   const keys = [...objects.keys()];
   assert.ok(keys.some((key) => key.endsWith('/manifest.json')));
   const second = createV2Worker(fixture);
-  try { await waitFor(() => db.prepare('SELECT 1 FROM games WHERE source_task_id=?').get(taskId)); }
+  try { await waitFor(() => {
+    const task = db.prepare('SELECT status,error_code FROM generation_tasks WHERE id=?').get(taskId);
+    assert.notEqual(task.status, 'failed', `Recovery failed: ${task.error_code}`);
+    return db.prepare('SELECT 1 FROM games WHERE source_task_id=?').get(taskId);
+  }); }
   finally { await second.close(); }
   assert.deepEqual(roles, ['planner_0','coverage_0','code_0']);
   assert.equal(replays, 1);

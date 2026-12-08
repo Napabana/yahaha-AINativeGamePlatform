@@ -1,4 +1,4 @@
-import { keys, planValid, sourceLimits } from './web/v2-contract.js';
+import { caseStepLimit, keys, planValid, sourceLimits, v2Limits } from './web/v2-contract.js';
 
 export const roleBudgets = Object.freeze({
   planner: Object.freeze({ maxTokens: 6144, timeoutMs: 180_000 }),
@@ -7,14 +7,21 @@ export const roleBudgets = Object.freeze({
 });
 
 const KiB = 1024;
-// Coverage can carry the plan, the full brief and bounded visual observations together.
 const standardIO = Object.freeze({ argumentBytes: 8 * KiB, resultBytes: 8 * KiB, inputBytes: 40 * KiB,
   envelopeBytes: 64 * KiB, responseBytes: 4096 * KiB });
-const reviewIO = Object.freeze({ ...standardIO, argumentBytes: 4 * KiB, resultBytes: 2 * KiB });
+const planBytes = Math.min(24 * KiB, v2Limits.data);
+// Carry the full plan or previous draft, brief, asset metadata, observations and repair feedback.
+// The envelope serializes that JSON again, so allow for escaping plus prompt and schema.
+const planningInputIO = { inputBytes: 64 * KiB, envelopeBytes: 160 * KiB };
+// At 220 wire bytes per one-character delta, 24 KiB of arguments can cost over 5 MiB.
+const plannerIO = Object.freeze({ ...standardIO, ...planningInputIO, argumentBytes: planBytes, resultBytes: planBytes,
+  responseBytes: 8192 * KiB });
+const reviewIO = Object.freeze({ ...standardIO, ...planningInputIO, argumentBytes: 4 * KiB, resultBytes: 2 * KiB });
 // At 220 wire bytes per one-character delta, 256 KiB of argument text costs 55 MiB.
-const codeIO = Object.freeze({ argumentBytes: 256 * KiB, resultBytes: 256 * KiB, inputBytes: 512 * KiB,
+const codeIO = Object.freeze({ ...standardIO, argumentBytes: 256 * KiB, resultBytes: 256 * KiB, inputBytes: 512 * KiB,
   envelopeBytes: 2048 * KiB, responseBytes: 65536 * KiB });
-export const roleIO = (role) => /^code_\d+$/.test(role) ? codeIO : /^coverage_\d+$/.test(role) ? reviewIO : standardIO;
+export const roleIO = (role) => /^code_\d+$/.test(role) ? codeIO : /^coverage_\d+$/.test(role) ? reviewIO :
+  /^planner_\d+$/.test(role) ? plannerIO : standardIO;
 export const roleRecordBytes = (role) => roleIO(role).resultBytes + 16 * KiB;
 
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -26,14 +33,17 @@ const choice = (...values) => ({ type: 'string', enum: values });
 
 // These are wire-visible shape constraints. Cross-field and brief fidelity checks below
 // use the same original inputs as the authoritative bundle contract.
-export function plannerSchema(assetIds) {
+export const legacyPlannerSchema = (assetIds) => planSchema(assetIds, 10);
+export const plannerSchema = (assetIds) => planSchema(assetIds, caseStepLimit);
+
+function planSchema(assetIds, stepLimit) {
   return object({ title: text(64), description: text(240), tags: list(text(20), 0, 5, true), objective: text(200),
     requirements: list(object({ quote: { ...text(120), description: 'Exact contiguous substring of the original brief.' }, design: text(200) }), 1, 18),
     assets: list(object({ id: assetIds.length ? choice(...assetIds) : text(36), purpose: text(120) }), assetIds.length, assetIds.length),
     controls: list(object({ key: choice(...keys), en: text(28), zh: text(16) }), 1, 8),
     cases: list(object({ name: text(60), checks: list(number(0, 17), 1), seed: number(0, 0x7fffffff),
       steps: list({ anyOf: [object({ ticks: number(1, 3600), key: choice(''), mode: choice('wait') }),
-        object({ ticks: number(1, 3600), key: choice(...keys), mode: choice('keyboard', 'touch') })] }, 1, 10),
+        object({ ticks: number(1, 3600), key: choice(...keys), mode: choice('keyboard', 'touch') })] }, 1, stepLimit),
       expect: choice('playing', 'win', 'lose') }), 2, 10) });
 }
 

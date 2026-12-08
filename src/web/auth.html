@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/account-access.css">
   <script type="module" src="/auth-client.js"></script>
   <script type="module" src="/account-admin.js"></script>
+  <link rel="stylesheet" href="/platform.css">
+  <script type="module" src="/platform.js"></script>
 </head>
 <body>
   <header class="top">
@@ -20,7 +22,9 @@
       <h1 id="welcome" data-i18n="creatorAccount">Creator account</h1>
       <p id="intro" data-i18n="authIntro">Sign in to generate, preview and publish your games.</p>
     </section>
-    <section class="panel" aria-labelledby="panel-title">
+    <dialog class="panel auth-dialog" aria-labelledby="panel-title">
+      <a class="dialog-close" href="/" aria-label="Close / 关闭">×</a>
+      <span class="brand-sigil" aria-hidden="true">Y</span>
       <h2 id="panel-title" tabindex="-1" data-i18n="signIn">Sign in</h2>
       <p id="status" role="status" aria-live="polite" data-i18n="sessionChecking">Checking your session…</p>
       <noscript><p>Enable JavaScript to sign in or activate an account. 请启用 JavaScript 以登录或激活账户。</p></noscript>
@@ -77,7 +81,7 @@
           <p id="oauth-unconfigured" hidden><span lang="en">Not configured. Use email to sign in for this demo.</span><br><span lang="zh-CN">未配置，当前演示请使用邮箱登录</span></p>
         </div>
       </section>
-    </section>
+    </dialog>
   </main>
 </body>
 </html>

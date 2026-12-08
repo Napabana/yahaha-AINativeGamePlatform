@@ -108,7 +108,7 @@ export function registerCreate(app, { db, bundle, storage, model, authenticated,
   app.get(`${api}/tasks/:taskId`, read, async (request) => {
     const row = ownedTask(request);
     const version = row.status === 'succeeded' && findResult.get(row.id);
-    return { ...taskHistoryRow(row), ...taskProgress(db, row),
+    return { ...taskHistoryRow(row), ...taskProgress(db, row, { includePlanningNotes: true }),
       result: version ? { gameId: version.game_id, versionId: version.version_id, previewUrl: `/create/tasks/${row.id}/preview` } : null };
   });
   app.get(`${api}/tasks/:taskId/steps`, read, async (request) => ({ steps: db.prepare(`SELECT run_attempt AS runAttempt,seq,role,status,summary,

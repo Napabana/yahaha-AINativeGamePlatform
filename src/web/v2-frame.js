@@ -8,7 +8,7 @@ const held = new Set();
 const pressed = new Set();
 const buttons = new Map();
 let worker, workerPort, port, appearance, manual, started, paused, outcome, pending, next = 0;
-let workerURL, inputArm;
+let workerURL, inputArm, lastWorkerReply;
 const labels = { en: ['Start','Replay','Pause','Resume','Exit','Game screen'], 'zh-CN': ['开始','重玩','暂停','继续','退出','游戏画面'] };
 function repaint() {
   const words = labels[appearance.language];
@@ -161,6 +161,7 @@ function load(data) {
     if (message.type === 'error') { fail(message.phase, 'worker'); return; }
     if (!['ready','state'].includes(message.type)) return;
     if (message.type === 'state' && message.request !== pending) return;
+    lastWorkerReply = performance.now();
     const previous = outcome;
     outcome = message.outcome;
     if (manual) {
@@ -230,5 +231,10 @@ addEventListener('message', function initialize(event) {
   };
   port.postMessage({ type: 'connected' });
 });
-setInterval(() => { if (port && worker && !pending) port.postMessage({ type: 'heartbeat' }); }, 1000);
+setInterval(() => {
+  // A healthy worker can have an advance in flight at every sampling instant.
+  if (port && worker && lastWorkerReply !== undefined && (!pending || performance.now() - lastWorkerReply < 1000)) {
+    port.postMessage({ type: 'heartbeat' });
+  }
+}, 1000);
 addEventListener('pagehide', cleanup);

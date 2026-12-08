@@ -156,9 +156,12 @@ test('Play client waits for the explicit load action and for the bridge start ac
   const gameId = randomUUID(), versionId = randomUUID();
   const base = `/api/v1/games/${gameId}/versions/${versionId}/bundle/`;
   const requests = [], events = [];
+  const browserWindow = new EventTarget();
+  const history = [];
+  browserWindow.addEventListener('yahaha:played', event => history.push(event.detail.id));
   let bridge;
   runInNewContext(script, { document: { getElementById: node, querySelector: node, body: node('body') },
-    window: { addEventListener() {} }, location: { pathname: `/play/${gameId}` }, crypto: { randomUUID },
+    window: browserWindow, CustomEvent, location: { pathname: `/play/${gameId}` }, crypto: { randomUUID },
     AbortController, AbortSignal, performance, uuid: /^[0-9a-f-]{36}$/, preferences: { language: 'en' },
     t: (key) => key, text: (element, copy) => { element.textContent = typeof copy === 'function' ? copy() : copy; },
     async getJSON(url, options) {
@@ -183,4 +186,5 @@ test('Play client waits for the explicit load action and for the bridge start ac
   bridge('started');
   await drain();
   assert.deepEqual(events, ['load_start', 'load_success', 'game_start']);
+  assert.deepEqual(history, [gameId]);
 });

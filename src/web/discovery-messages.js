@@ -16,6 +16,8 @@ export const discoveryMessages = {
   refreshResults: ['Reload results', '重新加载结果'],
   favoritesSignIn: ['Sign in to see your favorites.', '登录后查看收藏。'],
   gameCounts: ['{likes} likes · {plays} plays', '{likes} 次点赞 · {plays} 次游玩'],
+  likedGame: ['Liked', '已点赞'],
+  savedGame: ['Saved', '已收藏'],
   likeGame: ['Like', '点赞'],
   favoriteGame: ['Favorite', '收藏'],
   signInToReact: ['Sign in to like or save games', '登录后点赞或收藏游戏'],

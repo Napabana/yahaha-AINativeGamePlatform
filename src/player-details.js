@@ -1,4 +1,4 @@
-import { bundlePath } from './bundles.js';
+import { bundlePath, publicImportOrigin } from './bundles.js';
 import { privateResultAllowed } from './create-output-privacy.js';
 import { notFound } from './http.js';
 import { settingsPath } from './v2-artifact.js';
@@ -40,12 +40,16 @@ export function registerPlayerDetails(app, { bundle, db }) {
     const result = { setting: null, ...playerFields(), bundle: publishedBundleInfo(bytes, value) };
     if (value.runtime === runtimeV2) {
       const read = async (path) => JSON.parse((await bundle.file(versionId, value.files.find((file) => file.path === path), signal)).toString('utf8'));
-      const [plan, settings, report] = await Promise.all([read(planPath), read(settingsPath), read(qaPath)]);
-      const fields = {
-        setting: sized(plan?.description, 1, 240) && plan.description === value.description ? plan.description : null,
-        ...playerFields(plan, settings, report),
-      };
-      if (!row.source_task_id || privateResultAllowed(db, row.source_task_id, 'plan', fields)) Object.assign(result, fields);
+      if (value.origin === publicImportOrigin) {
+        Object.assign(result, { setting: value.description, ...playerFields(null, await read(settingsPath)) });
+      } else {
+        const [plan, settings, report] = await Promise.all([read(planPath), read(settingsPath), read(qaPath)]);
+        const fields = {
+          setting: sized(plan?.description, 1, 240) && plan.description === value.description ? plan.description : null,
+          ...playerFields(plan, settings, report),
+        };
+        if (!row.source_task_id || privateResultAllowed(db, row.source_task_id, 'plan', fields)) Object.assign(result, fields);
+      }
     }
     if (published.get(gameId)?.version_id !== versionId) throw notFound();
     return result;

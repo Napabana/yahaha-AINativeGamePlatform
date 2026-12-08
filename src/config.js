@@ -15,6 +15,23 @@ function httpOrigin(env, name) {
   return value;
 }
 
+export function loadPersistenceConfig(env = process.env) {
+  const manifestKey = required(env, 'MANIFEST_HMAC_KEY');
+  if (!/^[a-f0-9]{64}$/.test(manifestKey)) throw new Error('Invalid MANIFEST_HMAC_KEY');
+  return {
+    sqlitePath: required(env, 'SQLITE_PATH'),
+    storage: {
+      endpoint: httpOrigin(env, 'S3_ENDPOINT'),
+      bucket: required(env, 'S3_BUCKET'),
+      region: required(env, 'S3_REGION'),
+      accessKeyId: required(env, 'S3_ACCESS_KEY_ID'),
+      secretAccessKey: required(env, 'S3_SECRET_ACCESS_KEY'),
+    },
+    manifestKeyId: required(env, 'MANIFEST_KEY_ID'),
+    manifestKey,
+  };
+}
+
 export function loadConfig(env = process.env) {
   const appOrigin = httpOrigin(env, 'APP_ORIGIN');
   const runtimeOrigin = httpOrigin(env, 'RUNTIME_ORIGIN');
@@ -27,21 +44,5 @@ export function loadConfig(env = process.env) {
   if (appURL.hostname.replace(/\.$/, '') === runtimeURL.hostname.replace(/\.$/, '')) {
     throw new Error('App and runtime require distinct hostnames');
   }
-  const manifestKey = required(env, 'MANIFEST_HMAC_KEY');
-  if (!/^[a-f0-9]{64}$/.test(manifestKey)) throw new Error('Invalid MANIFEST_HMAC_KEY');
-  return {
-    appOrigin,
-    runtimeOrigin,
-    sqlitePath: required(env, 'SQLITE_PATH'),
-    storage: {
-      endpoint: httpOrigin(env, 'S3_ENDPOINT'),
-      bucket: required(env, 'S3_BUCKET'),
-      region: required(env, 'S3_REGION'),
-      accessKeyId: required(env, 'S3_ACCESS_KEY_ID'),
-      secretAccessKey: required(env, 'S3_SECRET_ACCESS_KEY'),
-    },
-    model: loadCompanyModel(env),
-    manifestKeyId: required(env, 'MANIFEST_KEY_ID'),
-    manifestKey,
-  };
+  return { appOrigin, runtimeOrigin, ...loadPersistenceConfig(env), model: loadCompanyModel(env) };
 }

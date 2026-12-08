@@ -57,7 +57,7 @@ export function taskHistoryRow(row) {
 
 export const uncertainCodes = new Set(['MODEL_UNCERTAIN']);
 export const retryableCodes = new Set([...uncertainCodes, ...qaInfrastructureErrors, 'MODEL_FAILED', 'PLAN_INVALID', 'PERCEPTION_INVALID',
-  'STORE_FAILED', 'WORKER_INTERRUPTED', 'TASK_TIMEOUT', 'ACCOUNT_TOKEN_BUDGET']);
+  'STORE_FAILED', 'WORKER_INTERRUPTED', 'TASK_TIMEOUT', 'ACCOUNT_TOKEN_BUDGET', 'QA_REQUEST_INVALID']);
 export const maxV2Runs = 8;
 export const maxManualRetries = 2;
 export const canRetry = (task) => task.status === 'failed' && task.v2_run > 0 && task.v2_run < maxV2Runs &&

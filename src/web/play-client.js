@@ -109,6 +109,7 @@ async function prepare(eager = false) {
             if (moveFocus && [document.body, load].includes(document.activeElement)) screen.querySelector('iframe')?.focus();
           } else if (state === 'started') {
             void track(session, 'game_start');
+            window.dispatchEvent(new CustomEvent('yahaha:played', { detail: { id: gameId, title: descriptor.title } }));
             status('gameRunning');
           } else if (state === 'win' || state === 'lose') {
             void track(session, 'game_end', state);

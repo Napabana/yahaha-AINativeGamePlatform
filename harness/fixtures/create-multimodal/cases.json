@@ -1,0 +1,108 @@
+[
+  {
+    "id": "rail-text",
+    "game": "rail",
+    "prompt": "01-text/prompt.txt",
+    "attachments": []
+  },
+  {
+    "id": "rail-file",
+    "game": "rail",
+    "prompt": "02-file/prompt.txt",
+    "attachments": [
+      {
+        "file": "02-file/rail-rules.json",
+        "role": "计分与结算规则"
+      }
+    ]
+  },
+  {
+    "id": "rail-images",
+    "game": "rail",
+    "prompt": "03-images/prompt.txt",
+    "attachments": [
+      {
+        "file": "03-images/snoopy-runner.png",
+        "role": "运动中的玩家"
+      },
+      {
+        "file": "03-images/paw-coin.png",
+        "role": "可收集金币"
+      },
+      {
+        "file": "03-images/metro-07.png",
+        "role": "迎面动车"
+      }
+    ]
+  },
+  {
+    "id": "rail-video",
+    "game": "rail",
+    "prompt": "04-video/prompt.txt",
+    "attachments": [
+      {
+        "file": "04-video/run-reference.mp4",
+        "role": "镜头和过障次序"
+      }
+    ]
+  },
+  {
+    "id": "rail-mixed",
+    "game": "rail",
+    "prompt": "05-mixed/prompt.txt",
+    "attachments": [
+      {
+        "file": "03-images/snoopy-runner.png",
+        "role": "运动中的玩家"
+      },
+      {
+        "file": "03-images/paw-coin.png",
+        "role": "可收集金币"
+      },
+      {
+        "file": "03-images/metro-07.png",
+        "role": "迎面动车"
+      },
+      {
+        "file": "02-file/rail-rules.json",
+        "role": "计分与结算规则"
+      },
+      {
+        "file": "04-video/run-reference.mp4",
+        "role": "镜头和过障次序"
+      }
+    ]
+  },
+  {
+    "id": "moto-mountain",
+    "game": "moto",
+    "prompt": "motorcycle/prompt.txt",
+    "attachments": [
+      {
+        "file": "motorcycle/bike-27.png",
+        "role": "玩家驾驶的摩托，保留车身外观及号码"
+      },
+      {
+        "file": "motorcycle/mountain.png",
+        "role": "山地赛道环境"
+      }
+    ]
+  },
+  {
+    "id": "moto-prairie-edit",
+    "game": "moto",
+    "prompt": "motorcycle/edit.txt",
+    "attachments": [
+      {
+        "file": "motorcycle/prairie.png",
+        "role": "替换原赛道环境"
+      }
+    ]
+  },
+  {
+    "id": "courier",
+    "game": "courier",
+    "prompt": "courier/prompt.txt",
+    "attachments": []
+  }
+]

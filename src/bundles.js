@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import sharp from 'sharp';
 import { privateResultAllowed } from './create-output-privacy.js';
 import { ApiError, sha256 } from './http.js';
-import { metadata, schemaIssue, spritePattern, spriteReferences } from './web/scene-contract.js';
+import { metadata, schemaIssue, spritePattern, spriteReferences, uuid } from './web/scene-contract.js';
 import { entryV2, exact, jsMime, modulePath, planPath, qaPath, runtimeV2, shaPattern, shotPath, v2Limits } from './web/v2-contract.js';
 import { settingsPath, verifyV2 } from './v2-artifact.js';
 
@@ -10,6 +10,8 @@ const cover = 'assets/cover.png';
 const legacyEntry = 'scene.json';
 const json = 'application/json';
 const png = 'image/png';
+const versionFields = ['schemaVersion','gameId','versionId','version','runtime','entry','title','description','tags','cover','files'];
+export const publicImportOrigin = 'previously-published-create';
 const canonical = (value) => value === null || typeof value !== 'object' ? JSON.stringify(value) :
   Array.isArray(value) ? `[${value.map(canonical).join(',')}]` :
     `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
@@ -55,25 +57,59 @@ async function makeCover(scene) {
   return sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer();
 }
 
-function checkFiles(files, v2) {
+function checkFiles(files, v2, publicOnly = false) {
   if (!Array.isArray(files) || files.length > (v2 ? v2Limits.files : 5)) throw integrity();
   let total = 0;
   let previous = '';
   for (const file of files) {
     if (!exact(file, ['path','mimeType','size','sha256']) || typeof file.path !== 'string' || file.path <= previous) throw integrity();
     const [mime, max] = format(file.path, v2);
-    if (!mime || file.mimeType !== mime || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > max ||
+    if (!mime || file.mimeType !== mime || (publicOnly && !bundlePath(file.path, false)) ||
+        !Number.isSafeInteger(file.size) || file.size < 1 || file.size > max ||
         typeof file.sha256 !== 'string' || !shaPattern.test(file.sha256)) throw integrity();
     previous = file.path;
     total += file.size;
   }
-  const required = v2 ? [cover, entryV2, planPath, qaPath, settingsPath, 'modules/main.js'] : [cover, legacyEntry];
+  const required = v2 ? [cover, entryV2, settingsPath, 'modules/main.js', ...(publicOnly ? [] : [planPath, qaPath])] : [cover, legacyEntry];
   if (total > (v2 ? v2Limits.total : 14 * 1024 * 1024) || !required.every((path) => files.some((file) => file.path === path))) throw integrity();
+}
+
+function checkVersion(value, v2) {
+  if (value.schemaVersion !== (v2 ? 2 : 1) || value.runtime !== (v2 ? runtimeV2 : 'canvas-2d-v1') ||
+      value.entry !== (v2 ? entryV2 : legacyEntry) || !Number.isSafeInteger(value.version) || value.version < 1 || value.cover !== cover ||
+      Object.keys(metadata).some((key) => schemaIssue(metadata[key], value[key])) || new Set(value.tags).size !== value.tags.length) throw integrity();
+}
+
+// The trusted, file-backed installer validates the unsigned export before resolving any paths.
+export function checkPublicVersion(value) {
+  if (!exact(value, versionFields) || ![value.gameId, value.versionId].every((id) => typeof id === 'string' && uuid.test(id))) throw integrity();
+  checkVersion(value, true);
+  checkFiles(value.files, true, true);
 }
 
 export function bundles({ db, storage, manifestKey, manifestKeyId }) {
   const index = db.prepare('SELECT * FROM bundle_artifacts WHERE version_id=? AND path=?');
   const readAsset = (row, signal) => readVerified(storage, row, signal);
+  async function store(unsigned, files, signal, verifyOnly = false) {
+    const { gameId, versionId } = unsigned;
+    const rows = [];
+    async function write(path, mimeType, bytes) {
+      const row = { path, bucket: storage.bucket, storage_key: `bundles/${gameId}/${versionId}/${path}`,
+        mime_type: mimeType, size: bytes.length, sha256: sha256(bytes) };
+      for (let attempt = 0; ; attempt++) {
+        signal.throwIfAborted();
+        try {
+          if (!verifyOnly) await storage.putObject(row.storage_key, mimeType, bytes, signal);
+          await readVerified(storage, row, signal, { missingIsCorrupt: verifyOnly });
+          break;
+        } catch (error) { if (attempt || error.code === 'ARTIFACT_INTEGRITY') throw error; }
+      }
+      rows.push(row);
+    }
+    for (const { path, mimeType } of unsigned.files) await write(path, mimeType, files.get(path));
+    await write('manifest.json', json, Buffer.from(canonical({ ...unsigned, signature: sign(unsigned, manifestKey) })));
+    return rows;
+  }
   async function create({ scene, files, spec, assets, gameId, versionId, versionNo = 1, signal, verifyOnly = false }) {
     const v2 = Boolean(files);
     const entry = v2 ? entryV2 : legacyEntry;
@@ -89,23 +125,15 @@ export function bundles({ db, storage, manifestKey, manifestKeyId }) {
     const unsigned = { schemaVersion: v2 ? 2 : 1, gameId, versionId, version: versionNo, runtime: v2 ? runtimeV2 : 'canvas-2d-v1', entry,
       title: spec.title, description: spec.description, tags: spec.tags, cover, keyId: manifestKeyId, files: items };
     if (v2) await verifyV2(unsigned, files);
-    const rows = [];
-    async function write(path, mimeType, bytes) {
-      const row = { path, bucket: storage.bucket, storage_key: `bundles/${gameId}/${versionId}/${path}`,
-        mime_type: mimeType, size: bytes.length, sha256: sha256(bytes) };
-      for (let attempt = 0; ; attempt++) {
-        signal.throwIfAborted();
-        try {
-          if (!verifyOnly) await storage.putObject(row.storage_key, mimeType, bytes, signal);
-          await readVerified(storage, row, signal, { missingIsCorrupt: verifyOnly });
-          break;
-        } catch (error) { if (attempt || error.code === 'ARTIFACT_INTEGRITY') throw error; }
-      }
-      rows.push(row);
-    }
-    for (const { path, mimeType } of items) await write(path, mimeType, files.get(path));
-    await write('manifest.json', json, Buffer.from(canonical({ ...unsigned, signature: sign(unsigned, manifestKey) })));
-    return rows;
+    return store(unsigned, files, signal, verifyOnly);
+  }
+  async function importPublicVersion(value, files, signal) {
+    checkPublicVersion(value);
+    if (files.size !== value.files.length || value.files.some(({ path, size, sha256: hash }) => {
+      const bytes = files.get(path);
+      return !Buffer.isBuffer(bytes) || bytes.length !== size || sha256(bytes) !== hash;
+    })) throw integrity();
+    return store({ ...value, keyId: manifestKeyId, origin: publicImportOrigin }, files, signal);
   }
 
   async function manifest(gameId, versionId, signal) {
@@ -115,15 +143,15 @@ export function bundles({ db, storage, manifestKey, manifestKeyId }) {
     const bytes = await readVerified(storage, row, signal);
     let value;
     try { value = JSON.parse(bytes.toString('utf8')); } catch { throw integrity(); }
-    if (!exact(value, ['schemaVersion','gameId','versionId','version','runtime','entry','title','description','tags','cover','files','keyId','signature'])) throw integrity();
+    const publicOnly = value?.origin === publicImportOrigin;
+    if (!exact(value, [...versionFields, 'keyId', 'signature', ...(publicOnly ? ['origin'] : [])])) throw integrity();
     const { signature, ...unsigned } = value;
     const v2 = value.runtime === runtimeV2;
     if (value.keyId !== manifestKeyId || typeof signature !== 'string' || !/^[\w-]{43}$/.test(signature) ||
         !timingSafeEqual(Buffer.from(signature), Buffer.from(sign(unsigned, manifestKey))) || value.gameId !== gameId || value.versionId !== versionId ||
-        value.schemaVersion !== (v2 ? 2 : 1) || (!v2 && value.runtime !== 'canvas-2d-v1') || value.entry !== (v2 ? entryV2 : legacyEntry) ||
-        !Number.isSafeInteger(value.version) || value.version < 1 || value.cover !== cover ||
-        Object.keys(metadata).some((key) => schemaIssue(metadata[key], value[key])) || new Set(value.tags).size !== value.tags.length) throw integrity();
-    checkFiles(value.files, v2);
+        (publicOnly && !v2)) throw integrity();
+    checkVersion(value, v2);
+    checkFiles(value.files, v2, publicOnly);
     return { bytes, value };
   }
   async function file(versionId, expected, signal) {
@@ -134,6 +162,8 @@ export function bundles({ db, storage, manifestKey, manifestKeyId }) {
   }
   async function verifyPublish(gameId, versionId, signal) {
     const { value } = await manifest(gameId, versionId, signal);
+    // An already published export cannot serve as evidence for an owner Publish operation.
+    if (value.origin === publicImportOrigin) throw integrity();
     const files = new Map();
     for (const item of value.files) files.set(item.path, await file(versionId, item, signal));
     if (value.runtime !== runtimeV2) return;
@@ -147,5 +177,5 @@ export function bundles({ db, storage, manifestKey, manifestKeyId }) {
     }
     if (!privateResultAllowed(db, version.source_task_id, 'plan', text)) throw integrity();
   }
-  return { create, manifest, file, readAsset, verifyPublish };
+  return { create, importPublicVersion, manifest, file, readAsset, verifyPublish };
 }

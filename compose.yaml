@@ -32,7 +32,7 @@ services:
     secrets:
       - company_model_key
     ports:
-      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:${APP_PORT:-8080}:8080'
     networks: [app-edge, backend]
     volumes:
       - sqlite:/data
@@ -107,7 +107,7 @@ services:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
     init: true
     ports:
-      - '127.0.0.1:8081:8081'
+      - '127.0.0.1:${RUNTIME_PORT:-8081}:8081'
     networks: [runtime-edge]
     read_only: true
     cap_drop: [ALL]

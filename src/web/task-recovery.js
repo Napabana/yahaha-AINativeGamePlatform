@@ -29,7 +29,38 @@ export function describeFailure(task) {
   if (task.error?.code === 'PLAN_INVALID') return task.phase === 'coverage'
     ? copy('The requirement check did not approve the plan.', '规划未通过原始需求覆盖检查。')()
     : copy('The plan could not be used to build and test the game.', '系统未能得到可用于编写和试玩检查的规划。')();
+  if (task.error?.code === 'QA_REQUEST_INVALID') {
+    const rejected = copy('The playtest service rejected the game package before playtesting began.', '试玩服务在开始试玩前拒绝了游戏包。')();
+    const guidance = copy('You can retry from the failed step once the playtest environment is fixed.', '试玩环境修复后，可以从失败步骤重试。')();
+    return task.canRetry ? `${rejected} ${guidance}` : rejected;
+  }
   return errorCopy(task.error);
+}
+
+function planningDetails({ missingItems, rejections }) {
+  const children = [];
+  if (missingItems.length) {
+    const list = node('ul');
+    for (const { requirement, repair } of missingItems) {
+      const item = node('li');
+      if (requirement) item.append(node('strong', requirement), ' — ');
+      item.append(node('span', repair));
+      list.append(item);
+    }
+    children.push(node('h3', copy('Missing requirements', '未覆盖的需求')), list);
+  }
+  if (rejections.length) {
+    const list = node('ul');
+    for (const { stage, reasons } of rejections) {
+      for (const { path, reason } of reasons) {
+        const item = node('li');
+        item.append(node('code', `${stage} · ${path}`), ' — ', node('span', reason));
+        list.append(item);
+      }
+    }
+    children.push(node('h3', copy('Why the plan was rejected', '规划被拒绝的原因')), list);
+  }
+  return children;
 }
 
 export function showProgress(container, task, { onRetry, onError, signal }) {
@@ -47,7 +78,8 @@ export function showProgress(container, task, { onRetry, onError, signal }) {
   if (task.status === 'failed') {
     title.dataset.error = '';
     if (task.error) children.push(node('p', () => describeFailure(task)));
-    for (const evidence of task.evidence ?? []) {
+    if (task.planningFailure) children.push(...planningDetails(task.planningFailure));
+    else for (const evidence of task.evidence ?? []) {
       const explanation = { touch: copy('A touch replay step was missing.', '规划缺少触控回放步骤。'),
         win: copy('A replay that wins using player input was missing.', '规划缺少通过玩家操作获胜的回放。') }[evidence];
       if (explanation) children.push(node('p', explanation));

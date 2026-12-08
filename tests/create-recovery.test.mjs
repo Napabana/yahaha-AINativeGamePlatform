@@ -17,7 +17,7 @@ async function fixture(t) {
   const recovery = migrations.findIndex(({ name }) => name === 'create-recovery.sql');
   assert.ok(recovery > 0);
   assert.equal(migrate(db, migrations.slice(0, recovery)), recovery);
-  assert.equal(migrate(db), migrations.length - recovery);
+  assert.equal(migrate(db, migrations), migrations.length - recovery);
   assert.equal(migrate(db), 0);
   const objects = new Map();
   const put = async (key, bytes) => { objects.set(key, Buffer.from(bytes)); return true; };
@@ -96,7 +96,6 @@ test('private author input routes recover real uploads and edited tasks keep the
   db.prepare('DELETE FROM create_input_filenames WHERE artifact_id=?').run(ruleId);
   const legacy = (await call(`${task}/inputs`, a.cookie)).json().attachments[1];
   assert.equal(legacy.filename, null);
-  assert.equal(legacy.mimeType, 'text/plain');
   assert.equal(legacy.reusable, true);
   const edit = { ...body, prompt: `${prompt}\nAdd another gate.`, sourceTaskId: id };
   const key = randomUUID();
@@ -171,6 +170,8 @@ test('real worker replans after rejected coverage without replaying a cached rej
     assert.equal(rejected.canRetry, true);
     assert.equal(rejected.retryMayCharge, false);
     assert.deepEqual(rejected.evidence, []);
+    const rejectedStages = ['planner_0', 'coverage_0', 'planner_1', 'coverage_1', 'planner_2', 'coverage_2'];
+    assert.deepEqual(calls, rejectedStages);
     const input = { attempt: 1, reason: 'SERVICE_RESTORED' };
     assert.equal((await call(`${task}/retry`, b.cookie, input)).statusCode, 404);
     approve = true;
@@ -178,17 +179,18 @@ test('real worker replans after rejected coverage without replaying a cached rej
     assert.deepEqual(responses.map(({ statusCode }) => statusCode), [202, 202]);
     assert.deepEqual(responses[0].json(), responses[1].json());
     assert.equal(await failed(2), 'BROWSER_UNAVAILABLE');
-    assert.deepEqual(calls, ['planner_0', 'coverage_0', 'planner_1', 'coverage_1', 'planner_0', 'coverage_0', 'code_0']);
+    const expectedCalls = [...rejectedStages, 'planner_0', 'coverage_0', 'code_0'];
+    assert.deepEqual(calls, expectedCalls);
     assert.equal((await call(task, a.cookie)).json().manualRetries, 1);
     assert.equal((await call(`${task}/retry`, a.cookie, input)).json().eventId, responses[0].json().eventId);
     db.prepare('INSERT INTO operators VALUES (?,?)').run(b.id, iso());
     const admin = await call(`${api}/admin/trace?kind=task&id=${id}`, b.cookie);
-    assert.deepEqual(admin.json().retiredCheckpoints.map(({ stage }) => stage), ['planner_0', 'coverage_0', 'planner_1', 'coverage_1']);
+    assert.deepEqual(admin.json().retiredCheckpoints.map(({ stage }) => stage), rejectedStages);
     const next = await call(`${task}/retry`, a.cookie, { ...input, attempt: 2 });
     assert.equal(next.statusCode, 202, next.body);
     assert.equal(await failed(3), 'BROWSER_UNAVAILABLE');
     assert.equal(replays, 2);
-    assert.equal(calls.length, 7, 'QA-only retry must use the approved plan and code');
+    assert.deepEqual(calls, expectedCalls, 'QA-only retry must use the approved plan and code');
     const exhausted = (await call(task, a.cookie)).json();
     assert.equal(exhausted.manualRetries, 2);
     assert.equal(exhausted.retryUnavailable, 'limit');

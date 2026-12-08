@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="/arcade.css">
   <script type="module" src="/play-client.js"></script>
   <script type="module" src="/remix-link.js"></script>
+  <link rel="stylesheet" href="/platform.css">
+  <script type="module" src="/platform.js"></script>
+  <script type="module" src="/reactions.js"></script>
 </head>
 <body>
   <header class="top arcade-top">
@@ -21,6 +24,7 @@
       <h1 id="game-title" data-i18n="playHeading">Play a game</h1>
       <p id="game-version"></p>
       <p id="game-provenance" hidden></p>
+      <div id="play-reactions"></div>
       <div class="play-actions">
         <button id="restart" type="button" data-i18n="restart" hidden>Restart game</button>
         <a id="remix-game" hidden>Remix this game</a>

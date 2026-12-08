@@ -1,7 +1,10 @@
 import { ApiError, notFound, sha256 } from './http.js';
 import { frameRecord, readRules, storedLimit, storedMime } from './create-media.js';
+import { missingCoverage, planRejectionReasons } from './create-planning.js';
+import { privateResultAllowed } from './create-output-privacy.js';
 import { pngLimit } from './images.js';
-import { canRetry, maxManualRetries, maxV2Runs, uncertainCodes } from './trace.js';
+import { canRetry, checkpointRevision, maxManualRetries, maxV2Runs, uncertainCodes } from './trace.js';
+import { roleRecordBytes } from './v2-role-contract.js';
 
 function stageName(phase) {
   if (/^code_\d+$/.test(phase)) return phase === 'code_0' ? 'coding' : 'repair';
@@ -17,20 +20,50 @@ const supported = new Map([
   ['$.cases: include a touch step', 'touch'],
   ['$.cases: include a win case with input', 'win'],
 ]);
-function rejectionEvidence(db, row, stage) {
-  if (row.error_code !== 'PLAN_INVALID' || !stage || stage.code !== 'PLAN_INVALID') return [];
-  const receipt = db.prepare('SELECT payload,output_sha FROM generation_checkpoints WHERE task_id=? AND event_id=?').get(row.id, stage.parent_id && stage.status === 'resumed' ? stage.parent_id : stage.id);
-  if (!receipt || receipt.output_sha !== stage.output_sha || sha256(receipt.payload) !== receipt.output_sha) return [];
+function planningReceipt(db, taskId, event) {
+  if (!event || !/^(planner|coverage)_[0-2]$/.test(event.phase) || !event.output_sha) return null;
+  const sourceId = event.status === 'resumed' ? event.parent_id : event.id;
+  const receipt = db.prepare(`SELECT c.payload,c.revision,c.input_sha,c.output_sha,e.status,e.code FROM generation_checkpoints c
+    JOIN trace_events e ON e.id=c.event_id AND e.task_id=c.task_id AND e.phase=c.stage AND e.attempt=c.attempt
+      AND e.input_sha=c.input_sha AND e.output_sha=c.output_sha AND e.role='model'
+    WHERE c.task_id=? AND c.event_id=? AND c.stage=?`).get(taskId, sourceId, event.phase);
+  if (!receipt || receipt.revision !== checkpointRevision || receipt.input_sha !== event.input_sha || receipt.output_sha !== event.output_sha ||
+      Buffer.byteLength(receipt.payload) > roleRecordBytes(event.phase) || sha256(receipt.payload) !== receipt.output_sha) return null;
   try {
     const result = JSON.parse(receipt.payload);
-    if (result.issue !== 'PLAN_INVALID' || result.confirmed !== true || !Array.isArray(result.feedback)) return [];
-    return [...new Set(result.feedback.map((message) => supported.get(message)).filter(Boolean))];
-  } catch { return []; }
+    if (receipt.status === 'failed' && receipt.code === 'PLAN_INVALID' && result.issue === 'PLAN_INVALID' && result.confirmed === true) {
+      return { feedback: result.feedback };
+    }
+    if (receipt.status === 'succeeded' && event.phase.startsWith('coverage_') && privateResultAllowed(db, taskId, event.phase, result.data)) {
+      return { missingItems: missingCoverage(result.data) };
+    }
+  } catch { /* Invalid receipts are omitted from the owner projection. */ }
+  return null;
 }
 
-export function taskProgress(db, row) {
+function planningDiagnostics(db, row, events, stage, includeNotes) {
+  const result = { evidence: [] };
+  if (row.status !== 'failed' || row.error_code !== 'PLAN_INVALID') return result;
+  const last = planningReceipt(db, row.id, stage);
+  if (Array.isArray(last?.feedback)) result.evidence = [...new Set(last.feedback.map((message) => supported.get(message)).filter(Boolean))];
+  if (!includeNotes) return result;
+  const missingItems = [];
+  const rejections = [];
+  for (const event of [...events].reverse()) {
+    const receipt = event.id === stage?.id ? last : planningReceipt(db, row.id, event);
+    const reasons = planRejectionReasons(receipt?.feedback);
+    if (reasons.length) rejections.push({ stage: event.phase, reasons });
+    for (const item of receipt?.missingItems ?? []) {
+      if (!missingItems.some(({ requirement, repair }) => requirement === item.requirement && repair === item.repair)) missingItems.push(item);
+    }
+  }
+  if (missingItems.length || rejections.length) result.planningFailure = { missingItems, rejections };
+  return result;
+}
+
+export function taskProgress(db, row, { includePlanningNotes = false } = {}) {
   const attempt = row.v2_run ?? row.attempt;
-  const events = db.prepare(`SELECT id,parent_id,phase,status,code,output_sha,started_at,finished_at FROM trace_events WHERE task_id=? AND attempt=?
+  const events = db.prepare(`SELECT id,parent_id,phase,status,code,input_sha,output_sha,started_at,finished_at FROM trace_events WHERE task_id=? AND attempt=?
     AND role IN ('model','orchestrator','browser-qa','database','object-storage') ORDER BY id DESC`).all(row.id, attempt);
   const stage = events.find((event) => stageName(event.phase));
   const legacy = !stage && db.prepare(`SELECT role,started_at,finished_at FROM agent_steps WHERE task_id=? AND run_attempt=? ORDER BY seq DESC LIMIT 1`).get(row.id, attempt);
@@ -49,7 +82,7 @@ export function taskProgress(db, row) {
     retryUnavailable: row.status !== 'failed' || retryable ? null :
       attempt >= maxV2Runs || row.manual_retries >= maxManualRetries ? 'limit' :
       row.error_code === 'CHECKPOINT_INVALID' ? 'checkpoint' : 'unsupported',
-    evidence: rejectionEvidence(db, row, stage),
+    ...planningDiagnostics(db, row, events, stage, includePlanningNotes),
   };
 }
 
