@@ -50,6 +50,8 @@ with helpers["browser"]() as b:
         except ValueError: continue
         status=(item.get("res") or {}).get("statusCode")
         if type(status) is int: logs.append(f'{item.get("time","")}   HTTP {status}')
+        elif item.get("event")=="bundle_read" and item.get("path") in {r["path"] for r in resources}:
+            logs.append("bundle_read   "+item["path"])
         elif item.get("event") in ["listening","ready","started"]: logs.append(str(item["event"]))
     if not logs:
         logs=["Docker healthcheck   "+docker("inspect","--format","{{range .State.Health.Log}}{{.End}}  exit={{.ExitCode}}{{println}}{{end}}",container).strip()]

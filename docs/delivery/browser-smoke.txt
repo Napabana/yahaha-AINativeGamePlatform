@@ -1,0 +1,4 @@
+PASS isolated browser load and input: Paper Crane Post
+PASS isolated browser load and input: Night Tide Buoys
+PASS isolated browser load and input: 海边邮局：小狗送信
+PASS registration, logout, administrator sign-in and protected user list

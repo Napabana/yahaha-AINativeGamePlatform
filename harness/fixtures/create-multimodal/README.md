@@ -13,7 +13,7 @@
 | 史努比 · 混合 | [混合提示](05-mixed/prompt.txt) | 上列三图、JSON、MP4 共五件 | 同时满足人物外观、参考片动作次序和文件中的加分公式。只交原视频；[换角参考结果](expected/replaced-runner.mp4)留给验收人 |
 | 风线 27 · 山地摩托 | [建游戏](motorcycle/prompt.txt) | [摩托](motorcycle/bike-27.png)、[山地](motorcycle/mountain.png) | 青绿色车壳、橙色斜纹、27 号；雪峰和针叶林；压弯、加速、刹车、氮气，计时过检查门 |
 | 风线 27 · 环境改版 | [修改指令](motorcycle/edit.txt) | [草原](motorcycle/prairie.png) | 同一游戏 ID；风机、草地替代雪山，原车外观和两座检查门保留，增加门数 HUD |
-| 海边邮局 · 纯文字 | [建游戏](courier/prompt.txt) | 无 | 木栈桥向右到灯塔送信获胜，向左落海失败。有既有的真实带图草稿，可对照[截图](../../evidence/v2-courier-draft-admin-game.png) |
+| 海边邮局 · 纯文字 | [建游戏](courier/prompt.txt) | 无 | 木栈桥向右到灯塔送信获胜，向左落海失败。有既有的真实带图草稿，可对照[交付录像](../../handoff/video/yahaha-demo.mp4) |
 
 ### 增删改查的验收顺序
 
@@ -22,10 +22,11 @@
 3. **改**。铁路用[骨头计数 HUD](03-images/edit.txt)，摩托用草原，邮局用[蓝信封](courier/edit.txt)。记录作者预览新版、独立玩家仍玩旧版、发布后同一链接切换新版三次观察。回退后核对原版本 ID 和素材。
 4. **删**。在可恢复的本地验收库撤下固定作品，独立玩家从列表和旧播放链接均无法再进入，另一作者无权执行；记录维护者审计，再恢复作品供演示。若界面仅支持撤下，仅记录撤下。硬删除需单独验证其真实接口和资源处理。保存三款完整样例后再交付用户验收。
 
-当前 Create 表单接受最多三张 PNG/JPEG，每张上限 5 MiB。纯文字、三图、山地摩托的输入格式在表单范围内。规则文件、MP4 和五附件混合用例是待接入的验收夹具。把文件内容粘到聊天框不能算文件上传通过。接口层的 PNG 看图实验见[随机色条结果](../../evidence/ImageSmoke-f4592857-51e9-4fd7-a2fa-a0876500e5b3.json)。视频解码和实际生成要分别记录。
+当前 Create 表单接受最多三张 PNG/JPEG，每张上限 5 MiB。纯文字、三图、山地摩托的输入格式在表单范围内。规则文件和视频用例通过独立文件与视频入口提交。便利店已验证三图和私有规则的真实生成；其他用例可按 cases.json 逐个复验。
 
 ### 素材和复现
 
 PNG 和两段无声 H.264 MP4 在项目内绘制、编码。两片共用轨道和时间线，原片是绿帽快递员，对照片是替换后的史努比。游戏视频参考入口为 [Subway Surfers 官方视频](https://www.youtube.com/watch?v=fGy-x3H-nxU)。附件未使用该视频的帧或音轨。史努比形象用于用户指定的本地验收。
 
 [输入清单](cases.json)可供脚本读取，附件路径相对于本目录。用项目 Node 和 sharp 运行 `node source/sprites.mjs`，再用带 Pillow 的 Python 运行 `python -B source/media.py`；可用 FFMPEG 环境变量指定本机可执行文件。最后运行 `python -B source/verify.py` 验证清单和媒体。
+

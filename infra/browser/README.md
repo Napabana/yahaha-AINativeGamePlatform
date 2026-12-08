@@ -6,4 +6,5 @@ The previously selected `src/browser-qa-seccomp.json` has a smaller bespoke allo
 
 The worker runs as UID 1000 on a read-only root filesystem with no-new-privileges. Compose drops all capabilities and adds only `SYS_CHROOT` to the bounding set. The host observed zero effective capabilities and Chromium reported the Namespace sandbox, PID and network namespaces, Seccomp-BPF and TSYNC. Yama ptrace protection was unavailable on that host. These observations describe the host-verified configuration and should be recorded again on the reviewed candidate.
 
-A missing or unreadable Compose profile prevents container startup. The worker checks Chromium sandbox status before opening its Unix socket and exits if required checks fail. The app waits for the QA service to become healthy. See the [first-gate runbook](../../docs/requirements/v2-first-gate.md).
+A missing or unreadable Compose profile prevents container startup. The worker checks Chromium sandbox status before opening its Unix socket and exits if required checks fail. The app waits for the QA service to become healthy. See the [first-gate runbook](../../docs/delivery/acceptance.md).
+

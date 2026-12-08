@@ -121,4 +121,5 @@ interface Step {
 
 Runtime 地址为 `<RUNTIME_ORIGIN>/v1/`。父窗口传入 `init`、随机 `sessionId` 及专用 `MessagePort`，再发送 `{type:"load",sessionId,scene,images}`，其中 `images` 为 `{path,bytes:ArrayBuffer}[]`。子窗口使用相同 `sessionId` 返回 `ready`、`heartbeat`（每秒）、`ended`（含 `result:"win"|"lose"`）、`error`（含安全 `code`）或 `exit`。连续 5 秒无首帧或心跳时释放 iframe。主站也可结束会话。
 
-部署见[系统设计](system-design.md)，执行见[分阶段验收](../requirements/delivery.md)。在 G6 候选中可用 `docker compose exec -T app node scripts/product/demo-evidence.mjs $gameId $versionId` 校验实际观察到的公开版本，第二个 UUID 可省略。宿主应分别使用浏览器公开 descriptor 的 game 与 version ID，错误版本应返回非零退出码。
+部署见[系统设计](system-design.md)，执行见[分阶段验收](../delivery/acceptance.md)。在 G6 候选中可用 `docker compose exec -T app node scripts/product/demo-evidence.mjs $gameId $versionId` 校验实际观察到的公开版本，第二个 UUID 可省略。宿主应分别使用浏览器公开 descriptor 的 game 与 version ID，错误版本应返回非零退出码。
+

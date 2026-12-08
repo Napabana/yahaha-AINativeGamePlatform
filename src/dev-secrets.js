@@ -11,7 +11,8 @@ const names = ['s3-root.env', 's3-app.env', 'manifest.env'];
 const hex = (bytes) => randomBytes(bytes).toString('hex');
 
 function assertIgnored(path) {
-  const result = spawnSync('git', ['check-ignore', '-q', '--', path], { cwd: project, stdio: 'ignore' });
+  const checkout = project.replaceAll('\\', '/').replace(/\/$/, '');
+  const result = spawnSync('git', ['-c', `safe.directory=${checkout}`, 'check-ignore', '-q', '--', path], { cwd: project, stdio: 'ignore' });
   if (result.status !== 0) throw new Error('Git must ignore the local configuration files');
 }
 

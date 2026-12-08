@@ -1,5 +1,7 @@
 # MVPv2 逐项实施与验收账本
 
+本页保留各阶段的 37 项实施计划及当时状态。当前验收结果见[交付报告](../delivery/acceptance.md)。
+
 依据 2026-12-08 笔试目录《MVPv2.md》第 1–8 节、原题验收和用户补充。以下 37 行按可独立验收的能力拆分。每一行分别写出现有证据边界、下一步和通过条件。未取得真实 V2 产品端到端证据的行保持待验。旧版通过、候选源码、框架夹具、单元测试各有独立含义。公网部署及真实账号 OAuth 单独延后，本地跨账号发布及 OAuth 回调仍需验收。
 
 ## 最终 Create 流程
@@ -76,9 +78,10 @@
 
 ## 本次核对的源文件及实测
 
-- 旧版公开 Play 的网络、角色像素和第二账号胜利记录见 [公开实玩](../../harness/evidence/day2-aurora-public-network.txt)。原文件记录 manifest、scene、主角图片及版本路径，角色像素匹配 144 个。它使用旧 scene 格式。
-- 角色和工具、真实报错及夹具跨进程复用见 [Pi SDK 实验](../../harness/evidence/v2-sdk-gate-01.txt)。产品候选 [Worker](../../src/v2-generation.js) 每轮新建临时目录，尚需持久任务恢复验收。步骤 API 和发布限制见 [Create API](../../src/create-api.js)。
+- 旧版公开 Play 的网络、角色像素和第二账号胜利记录见 公开实玩（历史记录 `day2-aurora-public-network.txt`）。原文件记录 manifest、scene、主角图片及版本路径，角色像素匹配 144 个。它使用旧 scene 格式。
+- 角色和工具、真实报错及夹具跨进程复用见 Pi SDK 实验（历史记录 `v2-sdk-gate-01.txt`）。产品候选 [Worker](../../src/v2-generation.js) 每轮新建临时目录，尚需持久任务恢复验收。步骤 API 和发布限制见 [Create API](../../src/create-api.js)。
 - 包清单/签名与对象索引见 [bundles](../../src/bundles.js)，QA 证据见 [artifact](../../src/v2-artifact.js)。公开入口 [Play](../../src/web/play-client.js)、[加载器](../../src/web/preview-client.js)、[运行域 CSP](../../src/v2-document.js)、[容器权限](../../compose.yaml) 分别负责不同环节。
-- 本次实际运行候选的三项 V2 单测全部通过，含游戏输入与素材契约、QA 报告与游戏字节绑定、公开/私有文件路径策略。[命令、候选源码快照 SHA-256、完整输出与退出码](../../harness/evidence/v2-contract-vm-suite.txt)。单测使用受控数据；真实游戏质量、管理端和 V2 端到端在本次核对中为 NOT RUN。
-- 首轮 Windows 缺 sharp，传输脚本拒收新文件名，第一次容器挂载不在镜像依赖目录。修正为镜像实际工作目录后通过。各次记录分别见 [Windows](../../harness/evidence/v2-local-contract-audit.txt)、[传输](../../harness/evidence/v2-contract-vm-audit.txt)、[容器目录](../../harness/evidence/v2-contract-vm-verified.txt)。
+- 本次实际运行候选的三项 V2 单测全部通过，含游戏输入与素材契约、QA 报告与游戏字节绑定、公开/私有文件路径策略。命令、候选源码快照 SHA-256、完整输出与退出码（历史记录 `v2-contract-vm-suite.txt`）。单测使用受控数据；真实游戏质量、管理端和 V2 端到端在本次核对中为 NOT RUN。
+- 首轮 Windows 缺 sharp，传输脚本拒收新文件名，第一次容器挂载不在镜像依赖目录。修正为镜像实际工作目录后通过。各次记录分别见 Windows（历史记录 `v2-local-contract-audit.txt`）、传输（历史记录 `v2-contract-vm-audit.txt`）、容器目录（历史记录 `v2-contract-vm-verified.txt`）。
+
 

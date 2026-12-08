@@ -2,7 +2,7 @@
 
 描述玩法、上传图片或规则，Create 会生成游戏程序、用浏览器试玩并保存私有草稿。作者确认后发布，玩家可从首页搜索并立即加载公开版本。管理员可从管理台查看用户、游戏、额度、生成事件和检查点。
 
-[本地游戏大厅](http://localhost:8080/) · [92 秒演示视频](harness/handoff/video/yahaha-demo.mp4) · [系统设计](docs/architecture/system-design.md) · [测试与完成度](docs/delivery/acceptance.md)
+[本地游戏大厅](http://localhost:8080/) · [97 秒演示视频](harness/handoff/video/yahaha-demo.mp4) · [系统设计](docs/architecture/system-design.md) · [测试与完成度](docs/delivery/acceptance.md)
 ## 从干净克隆启动评审栈
 
 准备 Git、Node.js 22.19 或更新的 22.x、已运行且可从当前宿主访问的 Docker 引擎，以及支持 `docker compose up --wait` 的当前版 Compose v2。首次构建需要访问镜像仓库、npm、Debian 和 Alpine 软件包仓库。启动时宿主无需安装 npm 依赖。
@@ -50,11 +50,11 @@ node scripts/product/start-reviewer.mjs
 
 | 评审项 | 位置和用途 |
 | --- | --- |
-| Demo 与启动命令 | 配置 [.env.example](.env.example) 后在仓库根目录运行 `node scripts/product/start-reviewer.mjs`，通过 Docker Compose 构建并一键启动。无需公网服务 |
+| Demo 与启动命令 | 配置 [.env.example](.env.example) 后在仓库根目录运行 `node scripts/product/start-reviewer.mjs`，通过 Docker Compose 构建并一键启动。无需公网部署 |
 | 技术栈 | 原生 Web 前端负责响应式界面，Fastify 提供 API，SQLite 保存任务与版本，MinIO 保存对象，Pi SDK 调用公司 gpt-6.2-sol，隔离 Chromium 验证玩法 |
 | 系统设计 | [系统设计文档](docs/architecture/system-design.md) 涵盖架构图、核心接口、数据模型、Agent 工作流、动态加载、打包与沙箱。[项目文档技能](skills/yahaha-design/SKILL.md) 说明怎样从代码更新它 |
 | 演示视频 | [MP4](harness/handoff/video/yahaha-demo.mp4) 前段为早期真实注册、Create、发布与独立玩家流程；后段为当前页面实玩、资源请求、数据库及容器日志 |
-| 测试与完成度 | [最终验收记录、限制和下一周计划](docs/delivery/acceptance.md)，[浏览器与数据库实测](harness/evidence/final-public-play.json) |
+| 测试与完成度 | [37 项实施账本](docs/requirements/mvp-v2-items.md)，[最终验收记录、限制和下一周计划](docs/delivery/acceptance.md)，[浏览器与数据库实测](harness/evidence/final-public-play.json) |
 | AI 协作 | [开发与监督分工、关键提示与缺陷修复](docs/delivery/ai-collaboration.md) |
 | 源码仓库 | 本地 Git 随交付保留可审查的提交。GitHub 地址由提交者推送后填写 |
 
@@ -66,3 +66,5 @@ docker compose logs --tail=60 app runtime browser-qa
 docker compose exec -T app npm test
 docker compose down
 ```
+
+

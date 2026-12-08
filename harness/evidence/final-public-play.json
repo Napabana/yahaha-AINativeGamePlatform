@@ -36,6 +36,11 @@
     }
   ],
   "serviceLog": [
-    "listening"
+    "bundle_read    manifest.json",
+    "bundle_read    controls.json",
+    "bundle_read    runtime-entry.js",
+    "bundle_read    modules/main.js",
+    "bundle_read    modules/coast.js",
+    "bundle_read    assets/38b9bdaa-046e-4600-b85d-84a0c7f05ba8.png"
   ]
 }
