@@ -1,0 +1,11 @@
+.local/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+*.key
+auth.json
+api-key.xml

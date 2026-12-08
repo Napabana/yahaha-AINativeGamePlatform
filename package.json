@@ -1,0 +1,18 @@
+{
+  "name": "yahaha",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13 <23" },
+  "scripts": {
+    "start": "node src/server.js",
+    "start:runtime": "node src/runtime.js",
+    "db:migrate": "node src/migrate.js",
+    "test": "node --test src/foundation.test.js",
+    "test:storage": "node --test src/storage.test.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.758.0",
+    "fastify": "5.6.2"
+  }
+}

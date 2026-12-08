@@ -1,0 +1,152 @@
+name: yahaha
+
+services:
+  app:
+    build: &app-build
+      context: .
+      target: app
+    init: true
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+    env_file:
+      - ./.local/g1-secrets/s3-app.env
+      - ./.local/g1-secrets/manifest.env
+    environment:
+      NODE_ENV: production
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      RUNTIME_ORIGIN: ${RUNTIME_ORIGIN:-http://127.0.0.1:8081}
+      SQLITE_PATH: /data/sqlite/yahaha.sqlite
+      S3_ENDPOINT: http://objects:9000
+      S3_BUCKET: yahaha-private
+      S3_REGION: us-east-1
+      MANIFEST_KEY_ID: local-v1
+      OLLAMA_URL: http://model:11434
+      MODEL_TAG: ${MODEL_TAG:-qwen2.5:3b}
+      MODEL_DIGEST: ${MODEL_DIGEST:-}
+    ports:
+      - '127.0.0.1:8080:8080'
+    networks: [app-edge, backend]
+    volumes:
+      - sqlite:/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ['CMD', 'node', 'src/probe.js', '8080', '/health/ready']
+      interval: 5s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+
+  runtime:
+    build:
+      context: .
+      target: runtime
+    init: true
+    ports:
+      - '127.0.0.1:8081:8081'
+    networks: [runtime-edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: ['CMD', 'node', 'src/probe.js', '8081', '/health/live']
+      interval: 5s
+      timeout: 4s
+      retries: 5
+
+  objects:
+    build:
+      context: .
+      target: objects
+    command: ['server', '/data', '--console-address', ':9001']
+    env_file: ./.local/g1-secrets/s3-root.env
+    environment:
+      MINIO_BROWSER: 'off'
+    volumes:
+      - objects:/data
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  storage-init:
+    build:
+      context: .
+      target: storage-init
+    init: true
+    depends_on:
+      objects:
+        condition: service_started
+    env_file:
+      - ./.local/g1-secrets/s3-root.env
+      - ./.local/g1-secrets/s3-app.env
+    environment:
+      S3_ENDPOINT: http://objects:9000
+      S3_BUCKET: yahaha-private
+    networks: [backend]
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: 'no'
+
+  storage-test:
+    profiles: [g1-test]
+    build: *app-build
+    init: true
+    command: ['npm', 'run', 'test:storage']
+    env_file:
+      - ./.local/g1-secrets/s3-root.env
+      - ./.local/g1-secrets/s3-app.env
+    environment:
+      S3_ENDPOINT: http://objects:9000
+      S3_BUCKET: yahaha-private
+      S3_REGION: us-east-1
+    networks: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  model:
+    image: ollama/ollama:0.6.8
+    profiles: [model, prepare]
+    volumes:
+      - model:/root/.ollama
+    networks: [backend, model-egress]
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  model-prepare:
+    image: ollama/ollama:0.6.8
+    profiles: [prepare]
+    depends_on:
+      model:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://model:11434
+    command: ['pull', '${MODEL_TAG:-qwen2.5:3b}']
+    networks: [backend]
+    restart: 'no'
+
+networks:
+  backend:
+    internal: true
+  app-edge:
+  runtime-edge:
+  model-egress:
+
+volumes:
+  sqlite:
+  objects:
+  model:
