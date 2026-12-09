@@ -9,7 +9,7 @@ RUN npm ci --omit=dev --no-audit --no-fund --cache /tmp/yahaha-npm \
     && install -d -o node -g node /data/sqlite
 COPY src/ ./src/
 COPY scripts/product/*.mjs ./scripts/product/
-COPY scripts/product/fixtures/coastal-post/ ./scripts/product/fixtures/coastal-post/
+COPY scripts/product/fixtures/ ./scripts/product/fixtures/
 # Match the tests/ entries in the npm test script and .dockerignore.
 COPY tests/demo-seed.test.mjs \
     tests/reviewer-start.test.mjs \

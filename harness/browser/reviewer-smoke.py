@@ -12,7 +12,7 @@ h=runpy.run_path(str(Path(__file__).with_name("lighthouse-journey.py")))
 origin=h["ORIGIN"]
 assert origin=="http://localhost:18951","Use the isolated install"
 catalog=json.load(urllib.request.urlopen(origin+"/api/v1/games"))["items"]
-assert {g["title"] for g in catalog}=={"海边邮局：小狗送信","Night Tide Buoys","Paper Crane Post"}
+assert {g["title"] for g in catalog}=={"海边邮局：小狗送信","风线 27","午夜便利店：谁动了最后一罐冰镇可乐？"}
 for game in catalog:
     with h["browser"]() as b:
         b.go(game["playUrl"])

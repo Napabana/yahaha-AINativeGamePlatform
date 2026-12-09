@@ -1,0 +1,1 @@
+{"objective":"60 秒内穿过两座检查门并越过终点。漏门不终止比赛：继续骑一圈补过，已经通过的门保留。超时则失败。","controls":[{"key":"ArrowLeft","en":"Lean left","zh":"向左压弯"},{"key":"ArrowRight","en":"Lean right","zh":"向右压弯"},{"key":"ArrowUp","en":"Accelerate","zh":"加速"},{"key":"ArrowDown","en":"Brake","zh":"刹车"},{"key":"Space","en":"Nitro","zh":"短时氮气"}]}

@@ -1,0 +1,3 @@
+creator login=200 admin/users=403 ownWorks=3 authorDetail=200 publicPlay=200
+player login=200 admin/users=403 ownWorks=0 authorDetail=404 publicPlay=200
+admin login=200 admin/users=200 ownWorks=0 authorDetail=404 publicPlay=200

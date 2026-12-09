@@ -2,4 +2,4 @@
 *.png binary
 *.jpg binary
 *.mp4 binary
-scripts/product/fixtures/coastal-post/** -text
+scripts/product/fixtures/** -text

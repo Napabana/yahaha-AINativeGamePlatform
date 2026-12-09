@@ -26,24 +26,20 @@ def dwell(s=4):time.sleep(s)
 def show(b,s):
     wait(lambda:b.visible(s),s)
     b.js("document.querySelector(arguments[0]).scrollIntoView({block:'center'})",s)
-    dwell(1)
+    dwell(1.5)
 def click(b,s):
-    show(b,s);b.click(s);dwell(2)
+    show(b,s);b.click(s);dwell(2.5)
 def home(b):
     b.go("/")
     b.js("localStorage.setItem('yahaha-language','zh-CN');localStorage.setItem('yahaha-theme','dark')")
     b.go("/")
     wait(lambda:b.visible(".platform-rail"),"modern rail")
-def signup(b,name):
+def login(b,role,password):
     click(b,'.platform-rail a[href="/auth"]')
-    click(b,'[data-mode=register]')
-    email=secrets.token_hex(4)+"@example.test"
-    password=secrets.token_urlsafe(20)
-    for field,value in [("displayName",name),("email",email),("password",password)]:
-        b.fill("#register [name="+field+"]",value);dwell(1)
-    click(b,'#register [type=submit]')
-    wait(lambda:b.visible("#logout"),"sign up")
-    return email,password
+    b.fill("#login [name=email]",role+"@example.test");dwell(3)
+    b.fill("#login [name=password]",password);click(b,"#login [type=submit]")
+    wait(lambda:b.visible("#logout") or b.js("return location.pathname !== '/auth' && !document.querySelector('#login')"),"signed in")
+    assert b.fetch("/api/v1/auth/me")["user"]["email"]==role+"@example.test"
 def enter(b,selector):
     show(b,selector)
     b.req("POST","/frame",{"id":b.element(selector)})
@@ -54,16 +50,15 @@ def enter(b,selector):
     b.req("POST","/frame",{"id":None})
 def card(b,title,body):
     p=out/"facts.html"
-    p.write_text('<meta charset=utf-8><style>body{background:#101322;color:#eee;font:26px sans-serif;margin:55px}h1{color:#deafff}pre{font:22px monospace;line-height:1.65;white-space:pre-wrap}</style><h1>'+html.escape(title)+'</h1><pre>'+html.escape(body)+'</pre>')
-    b.req("POST","/url",{"url":p.as_uri()});dwell(8)
+    p.write_text('<meta charset=utf-8><style>body{background:#101322;color:#eee;font:21px sans-serif;margin:30px}h1{color:#deafff}pre{font:16px monospace;line-height:1.65;white-space:pre-wrap}</style><h1>'+html.escape(title)+'</h1><pre>'+html.escape(body)+'</pre>')
+    b.req("POST","/url",{"url":p.as_uri()});dwell(11)
 try:
     with h["browser"]() as b:
-        home(b);scene("游戏大厅 · 搜索与游戏卡片");dwell(7)
-        scene("创作者 · 注册与登录")
-        email,pwd=signup(b,"演示创作者")
-        click(b,"#logout");wait(lambda:b.visible("#login"),"login form")
-        b.fill("#login [name=email]",email);dwell(2);b.fill("#login [name=password]",pwd);click(b,"#login [type=submit]")
-        wait(lambda:b.visible("#logout"),"signed in")
+        home(b);wait(lambda:b.js("return document.querySelectorAll('.game-card').length === 3"),"three games");scene("游戏大厅 · 三款已发布的 V2 作品");dwell(4)
+        b.js("document.querySelector('a[href^=\"/games/\"]').scrollIntoView({block:'center'})");dwell(7)
+        b.js("window.scrollTo(0,0)");dwell(2)
+        scene("创作者 · 使用评审账号登录")
+        login(b,"creator","Creator-Local-2026!")
         scene("Create · 输入玩法并上传主角图")
         b.go("/create");show(b,"#prompt");dwell(4)
         b.fill("#prompt","海风送信：做一个横版小狗送信游戏。用上传的小狗图作为主角。向右走到红白灯塔送信获胜，向左走到断桥尽头落水失败。支持左右键和屏幕按钮。画出木栈桥、海浪和灯塔。")
@@ -95,7 +90,7 @@ try:
         href=b.js("return document.querySelector('#work-content a[href^=\"/play/\"]').getAttribute('href')");dwell(6)
         (out/"published.json").write_text(json.dumps({"play":href}));stop()
     with h["browser"]() as b:
-        home(b);scene("独立玩家 · 使用另一个账号进入大厅");signup(b,"演示玩家");b.go("/");dwell(5)
+        home(b);scene("独立玩家 · 使用另一个账号进入大厅");login(b,"player","Player-Local-2026!");b.go("/");dwell(5)
         links='a[href="'+href+'"]'
         if not b.visible(links):
             game=next(g for g in b.fetch("/api/v1/games")["items"] if g["playUrl"]==href)
@@ -107,18 +102,26 @@ try:
         resources=b.js("return performance.getEntriesByType('resource').filter(e=>e.name.includes('/bundle/')).map(e=>[e.responseStatus,e.name.split('/bundle/')[1]])")
         assert resources and all(x[0]==200 for x in resources)
         scene("验收证据 · 动态加载、数据库与服务日志")
-        card(b,"浏览器 · 公开版本资源","\n".join(str(status)+"   "+path for status,path in resources[:10]))
-        sql="const d=new(require('node:sqlite').DatabaseSync)(process.env.SQLITE_PATH,{readOnly:true});console.log(JSON.stringify(d.prepare('SELECT title,status FROM games WHERE published_at IS NOT NULL ORDER BY published_at DESC LIMIT 6').all()))"
-        rows=json.loads(subprocess.check_output(["doas","docker","exec","yahaha-delivery-app-1","node","--disable-warning=ExperimentalWarning","-e",sql],text=True))
-        card(b,"SQLite · 已发布的游戏","\n".join(r["status"]+"   "+r["title"] for r in rows))
-        lines=subprocess.check_output(["doas","docker","logs","--tail","1000","yahaha-delivery-app-1"],text=True,stderr=subprocess.STDOUT)
+        version=next(x.split('/versions/')[1].split('/')[0] for x in b.js("return performance.getEntriesByType('resource').map(e=>e.name)") if '/versions/' in x and '/bundle/' in x)
+        urls=b.js("return performance.getEntriesByType('resource').filter(e=>e.name.includes('/versions/'+arguments[0]+'/bundle/')).map(e=>e.name)",version)
+        network=b.req("POST","/execute/async",dict(script="const done=arguments[1]; Promise.all(arguments[0].map(async u=>{const r=await fetch(u,{cache:'no-store'}); await r.arrayBuffer();return [r.status,u.split('/bundle/')[1],r.headers.get('x-request-id')]})).then(done)",args=[list(dict.fromkeys(urls))]))
+        assert network and all(status==200 and rid for status,path,rid in network)
+        card(b,"浏览器 Network · 公开资源复核","HTTP    Resource    ·    X-Request-Id\n"+"\n".join(f"{status}  {path}  {rid[:12]}" for status,path,rid in network))
+        container=os.environ["QA_APP_CONTAINER"]
+        for table,query in [("games","SELECT title, status FROM games ORDER BY published_at DESC"),("game_versions / publish_records","SELECT g.title, v.version_no, substr(r.published_at,1,19) AS published_utc FROM publish_records r JOIN games g ON g.id=r.game_id JOIN game_versions v ON v.id=r.version_id ORDER BY r.published_at DESC")]:
+            sql="const d=new(require('node:sqlite').DatabaseSync)(process.env.SQLITE_PATH,{readOnly:true});console.table(d.prepare("+json.dumps(query)+").all())"
+            rows=subprocess.check_output(["doas","docker","exec",container,"node","--disable-warning=ExperimentalWarning","-e",sql],text=True)
+            card(b,"SQLite · "+table,query+"\n\n"+rows)
+        lines=subprocess.check_output(["doas","docker","logs","--tail","2000",container],text=True,stderr=subprocess.STDOUT)
         logs=[]
+        ids={rid for _,_,rid in network}
         for line in lines.splitlines():
             try:e=json.loads(line)
             except ValueError:continue
-            if e.get("event")=="bundle_read" and e.get("path") in {p for _,p in resources}:logs.append("bundle_read   "+e["path"])
+            if e.get("event")=="bundle_read" and e.get("requestId") in ids and e.get("versionId")==version:
+                logs.append("bundle_read   "+e["path"]+"   "+e["requestId"][:12])
         assert logs
-        card(b,"Fastify · 游戏资源读取","\n".join(logs[-7:]))
-        (out/"verified.json").write_text(json.dumps(dict(play=href,resources=resources,logs=logs[-7:]),ensure_ascii=False))
+        card(b,"Docker logs · Fastify","event         path         requestId (prefix)\n"+"\n".join(logs[-8:]))
+        (out/"verified.json").write_text(json.dumps(dict(play=href,version=version,resources=resources,network=network,logs=logs[-8:]),ensure_ascii=False))
 finally:
     stop()

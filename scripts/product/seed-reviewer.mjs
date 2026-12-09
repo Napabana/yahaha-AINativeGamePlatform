@@ -1,8 +1,7 @@
 import { loadPersistenceConfig } from '../../src/config.js';
 import { checkDatabase, loadMigrations, openDatabase } from '../../src/db.js';
 import { openStorage } from '../../src/storage.js';
-import { seedCoastalPost } from './seed-coastal-post.mjs';
-import { seedDemos } from './seed-demos.mjs';
+import { reviewerGames, seedPublicGame } from './seed-coastal-post.mjs';
 
 let db;
 let storage;
@@ -15,13 +14,13 @@ try {
   stage = 'object storage';
   storage = openStorage(config.storage);
   await storage.check();
-  stage = 'Coastal Post';
-  console.log(JSON.stringify(await seedCoastalPost(db, storage, config)));
-  stage = 'handmade games';
-  for (const game of await seedDemos(db, storage, config)) console.log(JSON.stringify(game));
+  for (const slug of reviewerGames) {
+    stage = slug;
+    console.log(JSON.stringify(await seedPublicGame(db, storage, config, slug)));
+  }
 } catch (error) {
-  const messages = new Set(['Coastal Post game or version ID collision', 'Coastal Post fixture owner collision',
-    'Stored Coastal Post differs from the public export', 'Coastal Post publication is missing', 'Demo owner collision',
+  const messages = new Set(['Public game or version ID collision', 'Coastal Post fixture owner collision',
+    'Stored game differs from the public export', 'Public game publication is missing', 'Demo owner collision',
     'Demo game collision', 'Demo version collision']);
   const code = ['ARTIFACT_INTEGRITY', 'ARTIFACT_UNAVAILABLE'].includes(error.code) ? error.code : undefined;
   console.error(JSON.stringify({ event: 'reviewer_seed_failed', stage, code,

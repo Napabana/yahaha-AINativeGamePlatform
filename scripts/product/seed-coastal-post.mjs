@@ -2,12 +2,18 @@ import { readFile } from 'node:fs/promises';
 import { bundlePath, bundles, checkPublicVersion, publicImportOrigin } from '../../src/bundles.js';
 import { iso, transaction } from '../../src/http.js';
 
-const directory = new URL('./fixtures/coastal-post/', import.meta.url);
+export const reviewerGames = ['windline-27', 'midnight-mart', 'coastal-post'];
 // An install-local, non-login account. None of these fields come from the source installation.
 const owner = { id: '597b7ee6-8e13-4dea-a7a5-029168c898ae', email: 'coastal-post-fixture@example.test',
   displayName: 'Previously published Create demo', password: 'public-fixture-no-login' };
 
-export async function seedCoastalPost(db, storage, config) {
+export function seedCoastalPost(db, storage, config) {
+  return seedPublicGame(db, storage, config, 'coastal-post');
+}
+
+export async function seedPublicGame(db, storage, config, slug) {
+  if (!reviewerGames.includes(slug)) throw new Error('Unknown reviewer game');
+  const directory = new URL('./fixtures/' + slug + '/', import.meta.url);
   const exported = JSON.parse(await readFile(new URL('public-version.json', directory), 'utf8'));
   checkPublicVersion(exported);
   const { gameId, versionId, version, title, description, tags } = exported;
@@ -22,7 +28,7 @@ export async function seedCoastalPost(db, storage, config) {
   function existing() {
     const row = find.get(gameId, versionId);
     if (row?.version_no === version) return row.published_at;
-    if (gameById.get(gameId) || versionById.get(versionId)) throw new Error('Coastal Post game or version ID collision');
+    if (gameById.get(gameId) || versionById.get(versionId)) throw new Error('Public game or version ID collision');
     return null;
   }
   function ownerExists() {
@@ -68,8 +74,8 @@ export async function seedCoastalPost(db, storage, config) {
   const matches = files.length === exported.files.length && exported.files.every((file, i) =>
     Object.entries(file).every(([key, field]) => files[i][key] === field));
   if (!matches || value.version !== version || value.runtime !== exported.runtime || value.title !== title ||
-      value.description !== description || JSON.stringify(value.tags) !== JSON.stringify(tags)) throw new Error('Stored Coastal Post differs from the public export');
+      value.description !== description || JSON.stringify(value.tags) !== JSON.stringify(tags)) throw new Error('Stored game differs from the public export');
   for (const file of files) await bundle.file(versionId, file, signal);
-  if (!existing()) throw new Error('Coastal Post publication is missing');
+  if (!existing()) throw new Error('Public game publication is missing');
   return { source: publicImportOrigin, gameId, versionId, publishedAt, taskId: null, created };
 }

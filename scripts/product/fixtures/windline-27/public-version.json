@@ -1,0 +1,60 @@
+{
+  "gameId": "5b46fcf0-c92f-4df5-a22a-e5023b318c92",
+  "versionId": "3f0b64d7-e53a-46d0-a589-23a9e3d736e7",
+  "version": 1,
+  "title": "风线 27",
+  "description": "Canvas 2.5D 山路摩托竞速，固定 30Hz。开场低机位在静止的 27 号车后，远山下的柏油路先右弯再左弯，红白路肩夹着车流。HUD 从 60.00 秒、0 km/h、0/2 门开始；起跑线也是绕回时的终点线。",
+  "tags": [
+    "街机竞速",
+    "摩托",
+    "2.5D"
+  ],
+  "entry": "runtime-entry.js",
+  "runtime": "web-game-v2",
+  "cover": "assets/cover.png",
+  "schemaVersion": 2,
+  "files": [
+    {
+      "mimeType": "image/png",
+      "path": "assets/a2543dec-846f-440b-a101-6029d7ee54c1.png",
+      "sha256": "45c384111fa289710d4484cd265c740a87d18554e200d82dc44da739b9331abf",
+      "size": 8443
+    },
+    {
+      "mimeType": "image/png",
+      "path": "assets/cover.png",
+      "sha256": "4978d3578be3512de5c5c433d72732aa8a5e58a67b39b4595249cd6375c0221c",
+      "size": 83328
+    },
+    {
+      "mimeType": "image/png",
+      "path": "assets/df418895-9b6f-4d1d-9e6a-7f2e37a5e0ce.png",
+      "sha256": "115fdc5e5a8821a53bc460c651af0d864bd12012d91112a7471026e18191539a",
+      "size": 6649
+    },
+    {
+      "mimeType": "application/json",
+      "path": "controls.json",
+      "sha256": "7a6d5b134f7da51e489ac166af71848a52023f872ac08d573308f5e365ecf9c6",
+      "size": 432
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "modules/garage.js",
+      "sha256": "f3cd6cc7beeb05937c77b6030773a85244ef7eddb97d5ea9a9ef5b1ddeb7e360",
+      "size": 5727
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "modules/main.js",
+      "sha256": "482cceedc838cfc75ff4094d7533c80dce3164e3eb90eca8eeacd6a6ffe2b10d",
+      "size": 17736
+    },
+    {
+      "mimeType": "text/javascript",
+      "path": "runtime-entry.js",
+      "sha256": "3caa5d96600315e1e8baf9bbd840301f3c04f6d2b75ae9051ab55857dfbf2571",
+      "size": 2653
+    }
+  ]
+}
